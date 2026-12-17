@@ -896,7 +896,7 @@ Provides: java-%{javaver}-%{origin}-accessibility = %{epoch}:%{version}-%{releas
 
 Name:    java-%{javaver}-%{origin}
 Version: %{javaver}.%{updatever}.%{buildver}
-Release: %{?eaprefix}%{rpmrelease}%{?extraver}.0.1%{?dist}
+Release: %{?eaprefix}%{rpmrelease}%{?extraver}.0.1.1%{?dist}
 # java-1.5.0-ibm from jpackage.org set Epoch to 1 for unknown reasons
 # and this change was brought into RHEL-4. java-1.5.0-ibm packages
 # also included the epoch in their virtual provides. This created a
@@ -1108,6 +1108,8 @@ Patch1005:      1005-orabug36904359-CVE-2024-21140-fix-part3.patch
 Patch1006:      1006-orabug36904359-CVE-2024-21144-fix.patch
 Patch1007:      1007-orabug36904359-CVE-2024-21145-fix.patch
 Patch1008:      1008-orabug36904359-CVE-2024-21147-fix.patch
+# CVE-2025-21587 - adapted from github.com: https://github.com/openjdk/jdk8u/commit/3cdd3081565d890801a27a1f9ac8bc53e5711ce6.patch (paths re-rooted from the repository root to shenandoah8u412-b08)
+Patch1009: java-1.8.0-openjdk-1.8.0.412.b08-CVE-2025-21587.patch
 
 # Section currently empty
 
@@ -1482,6 +1484,7 @@ popd
 %patch -P539
 # RPM-only fixes
 %patch -P600
+%patch1009 -p1
 
 # RHEL-only patches
 %if ! 0%{?fedora} && 0%{?rhel} <= 7
@@ -2310,6 +2313,9 @@ require "copy_jdk_configs.lua"
 %endif
 
 %changelog
+* Fri Nov 20 2026 pmp <packager@ciq.com> - 1:1.8.0.412.b08-1.0.1.1
+- Fix CVE-2025-21587
+
 * Tue Aug 27 2024 Sourav Sharma <sourav.ss.sharma@oracle.com> - 1:1.8.0.412.b08-1.0.1
 - Fixes openjdk below given CVE issues
 - CVE-2024-21131 Improve-UTF8-String-supports
