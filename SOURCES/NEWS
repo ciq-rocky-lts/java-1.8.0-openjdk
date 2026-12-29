@@ -3,6 +3,1103 @@ Key:
 JDK-X  - https://bugs.openjdk.java.net/browse/JDK-X
 CVE-XXXX-YYYY: https://cve.mitre.org/cgi-bin/cvename.cgi?name=XXXX-YYYY
 
+New in release OpenJDK 8u514 (2026-11-17):
+===========================================
+Live versions of these release notes can be found at:
+  * https://bit.ly/openjdk8u514
+
+* CVEs
+  - CVE-2026-114939
+  - CVE-2026-114940
+  - CVE-2026-114943
+  - CVE-2026-114944
+  - CVE-2026-114946
+* Changes
+  - JDK-8274205: Handle KDC_ERR_SVC_UNAVAILABLE error code from KDC
+  - JDK-8316771: Krb5.java has not defined messages for all error codes
+  - JDK-8384495: Update Libpng to 1.6.58
+  - JDK-8387162: Enhance Kerberos tickets
+  - JDK-8389830: Enhance JFR Events
+  - JDK-8389989: Enhance loop handling
+  - JDK-8391595: [REDO] Enhance JMX Connections
+  - JDK-8393195: Update Libpng to 1.6.59
+  - JDK-8393456: Improve TLS client connections
+  - JDK-8394492: Update FreeType to 2.15.0
+  - JDK-8396902: Bump update version for OpenJDK: 8u514
+
+Notes on individual issues:
+===========================
+
+security-libs/org.ietf.jgss:krb5:
+
+JDK-8387162: Enhance Kerberos tickets
+=====================================
+A Kerberos Ticket-Granting Ticket (TGT) may contain a transited field
+[0] which lists the other realms the ticket has passed through.  With
+this OpenJDK release, this field is now checked to make sure that each
+transited realm is in the list of allowed realms retrieved from
+sun.security.krb5.Realm.getRealmsList(String, String).  If the check
+fails, a KrbApErrException is thrown with KRB_AP_PATH_NOT_ACCEPTED as
+the reason.
+
+This check is enabled by default.  To retain the original behaviour,
+the new System property
+`sun.security.krb5.acceptor.checkTransitedPolicy` should be set to
+`false`.
+
+[0] https://datatracker.ietf.org/doc/html/rfc4120#section-3.3.3.2
+
+JDK-8391595: [REDO] Enhance JMX Connections
+===========================================
+The RMI stub URL service:jmx:rmi:///stub/<base64> carries a serialized
+Java object, encoded as base64.  With this OpenJDK release,
+deserialization of this object is now filtered to ensure it is of an
+appropriate type.  The default list of approved types is:
+
+* "java.lang.reflect.Proxy;"
+* "java.rmi.server.RemoteObjectInvocationHandler;"
+* "com.sun.proxy.$Proxy*;"
+* "java.rmi.server.RemoteStub;"
+* "java.rmi.server.RemoteObject;"
+* "javax.management.remote.rmi.RMIServerImpl_Stub;"
+
+This list is always checked.  Additional classes may be prepended to
+the list by using the environment map passed to the `connect` method
+and by setting a System property.  Both settings share the same key
+`jmx.remote.rmi.connector.url.filter.pattern` and both sources of
+additional classes are always checked.
+
+New in release OpenJDK 8u512 (2026-11-03):
+===========================================
+Live versions of these release notes can be found at:
+  * https://bit.ly/openjdk8u512
+
+* CVEs
+  - CVE-2026-83374
+  - CVE-2026-83376
+  - CVE-2026-83380
+  - CVE-2026-83381
+  - CVE-2026-83387
+  - CVE-2026-83395
+  - CVE-2026-83400
+  - CVE-2026-87290
+  - CVE-2026-87292
+  - CVE-2026-87293
+  - CVE-2026-87294
+  - CVE-2026-87367
+  - CVE-2026-91334
+  - CVE-2026-91335
+  - CVE-2026-91373
+  - CVE-2026-91374
+  - CVE-2026-91380
+  - CVE-2026-91381
+  - CVE-2026-91382
+  - CVE-2026-91395
+  - CVE-2026-91396
+  - CVE-2026-91397
+  - CVE-2026-91398
+  - CVE-2026-91400
+  - CVE-2026-91403
+  - CVE-2026-91410
+  - CVE-2026-91411
+  - CVE-2026-91415
+  - CVE-2026-91417
+  - CVE-2026-91418
+  - CVE-2026-91451
+  - CVE-2026-91452
+  - CVE-2026-91453
+  - CVE-2026-91461
+  - CVE-2026-91462
+  - CVE-2026-91463
+  - CVE-2026-91464
+  - CVE-2026-101516
+  - CVE-2026-114820
+* Changes
+  - JDK-8186464: ZipFile cannot read some InfoZip ZIP64 zip files
+  - JDK-8194630: GSS: Uninitialized cb->initiator_address when using channel binding with native kerberos
+  - JDK-8204539: improve error messages in matchJavaTZ [windows]
+  - JDK-8239798: SSLSocket closes socket both socket endpoints on a SocketTimeoutException
+  - JDK-8240226: DeflateIn_InflateOut.java test incorrectly assumes size of compressed file
+  - JDK-8250839: Improve test template SSLEngineTemplate with SSLContextTemplate
+  - JDK-8252250: isnanf is obsolete
+  - JDK-8255380: (zipfs) ZipFileSystem::readExtra can fail if zipinfo-time is not set to false
+  - JDK-8259662: Don't wrap SocketExceptions into SSLExceptions in SSLSocketImpl
+  - JDK-8264666: Change implementation of safeAdd/safeMult in the LCMSImageLayout class
+  - JDK-8267617: Certificate's IP x509 NameConstraints raises ArrayIndexOutOfBoundsException
+  - JDK-8270915: GIFImageReader disregards ignoreMetadata flag which causes memory exhaustion
+  - JDK-8272746: ZipFile can't open big file (NegativeArraySizeException)
+  - JDK-8282201: Consider removal of expiry check in VerifyCACerts.java test
+  - JDK-8290368: Introduce LDAP and RMI protocol-specific object factory filters to JNDI implementation
+  - JDK-8298240: Replace the usage of ImageLayoutException by the CMMException
+  - JDK-8298730: Refactor subsystem_file_line_contents and add docs and tests
+  - JDK-8300167: Add validation of the raster's layout before using in native
+  - JDK-8303215: Make thread stacks not use huge pages
+  - JDK-8304013: Add a fast, non-manual alternative to test/jdk/java/util/zip/ZipFile/TestTooManyEntries
+  - JDK-8313083: Print 'rss' and 'cache' as part of the container information
+  - JDK-8316391: (zipfs) ZipFileSystem.readFullyAt does not tolerate short reads
+  - JDK-8325680: Uninitialised memory in deleteGSSCB of GSSLibStub.c:179
+  - JDK-8341625: Improve ZipFile validation of the END header
+  - JDK-8345149: [8u] javax/sound/midi/Soundbanks/GetSoundBankSecurityException/GetSoundBankSecurityException.java fails with FileSystemException
+  - JDK-8347000: Bug in com/sun/net/httpserver/bugs/B6361557.java test
+  - JDK-8347129: cpuset cgroups controller is required for no good reason
+  - JDK-8347811: Container detection code for cgroups v2 should use cgroup.controllers
+  - JDK-8349988: Change cgroup version detection logic to not depend on /proc/cgroups
+  - JDK-8354878: File Leak in CgroupSubsystemFactory::determine_type of cgroupSubsystem_linux.cpp:300
+  - JDK-8369032: Add test to ensure serialized ICC_Profile stores only necessary optional data
+  - JDK-8373677: Clear text HttpServer connection could fail fast if receiving SSL ClientHello
+  - JDK-8377983: (zipfs) ZipFileSystem.initCEN needlessly reads END header
+  - JDK-8377992: (zipfs) Align ZipFileSystem END header validation with the ZipFile implementation
+  - JDK-8378823: AIX build fails after zlib updated by JDK-8378631
+  - JDK-8380715: Enhance PKCS5 padding
+  - JDK-8381379: Support std/dstOffset attributes in CLDR's metazone definitions
+  - JDK-8382178: Enhance TLS certificate handling
+  - JDK-8382407: Enhance LDAP Lookups
+  - JDK-8383047: Enhance LDAP logins
+  - JDK-8383076: Enhance SASL Authentication
+  - JDK-8383281: Enhance MD5 Digesting
+  - JDK-8383301: Enhance WebRowSets
+  - JDK-8383439: Enhance HTTP Client Response Handling
+  - JDK-8383530: Enhance Javadoc Searching
+  - JDK-8383679: Enhance Certificate Name Checks
+  - JDK-8383699: Enhance XPath Expressions
+  - JDK-8383756: Enhance Network Clients
+  - JDK-8383956: Enhance RMI connections
+  - JDK-8384021: Enhance Certificate Constraint Checking
+  - JDK-8384031: Enhance XML Processing
+  - JDK-8384445: Enhance JPEG loading
+  - JDK-8384455: Enhance DataFlavor
+  - JDK-8384654: Enhance Template Handling
+  - JDK-8384664: Enhance Image Handling
+  - JDK-8384746: Enhance Preferences
+  - JDK-8384771: Enhance TLS handshakes
+  - JDK-8384781: Enhance Font Rendering
+  - JDK-8384902: Update GIFlib to 6.1.3
+  - JDK-8384930: Enhance jstatd
+  - JDK-8385219: Enhance Pack200 unpacking
+  - JDK-8385229: Improve Pack200 handling
+  - JDK-8385249: Enhance diagnostic sessions
+  - JDK-8385260: Enhance SOCKS5 support
+  - JDK-8385476: Enhance MIDI file handling
+  - JDK-8386013: Enhance EventListenerList
+  - JDK-8386175: Enhance CORBA
+  - JDK-8386187: Enhance font rendering
+  - JDK-8386275: Bump update version of OpenJDK: 8u512
+  - JDK-8386515: Enhance HTTP server parsing
+  - JDK-8386525: Enhance HTTP Server Handler
+  - JDK-8386535: Improve HTTP headers
+  - JDK-8386552: Enhance GIF loading
+  - JDK-8386783: WebRowSet empty elements read value of previous element
+  - JDK-8386923: Enhance TLS Extensions
+  - JDK-8387123: Remove LuxTrust Global Root CA
+  - JDK-8387152: Enhance krb5 tokens
+  - JDK-8387217: Enhance krb5 client
+  - JDK-8387238: Enhance Kerberos validation
+  - JDK-8388142: [8u] Path to PreferredKey.java exclusion is wrong
+  - JDK-8388214: (tz) Update Timezone Data to 2026c
+  - JDK-8390380: Cherry-pick metazone changes from CLDR to support tzdata2026c for JDK update releases
+  - JDK-8390388: Cherry-pick tz attributes from newer CLDR data for jdk25u and earlier
+  - JDK-8391256: TestZoneTextPrinterParser.java assertion fails with expected: <Mountain Standard Time> but was: <Mountain Daylight Time>
+  - JDK-8392072: Follow-on fix for Improve certification checking
+  - JDK-8392377: (tz) Update Timezone Data to 2026d
+  - JDK-8392519: Cherry-pick metazone changes from CLDR for tzdata2026d, for JDK update release
+  - JDK-8392538: Align the JDK with Microsoft's new timezone names for British Columbia/Alberta
+  - JDK-8393337: (tz) Update Timezone Data to 2026e
+  - JDK-8393344: Cherry-pick metazone changes from CLDR to support tzdata2026e for JDK update releases
+  - JDK-8393848: Align the JDK with Microsoft's new timezone name for Manitoba
+  - JDK-8394265: [21u] Add explicit zone offset test for America/Rainy_River
+  - JDK-8395142: CA Enhancements
+  - JDK-8395369: Adjust aix VirtualMachineImpl.c to latest changes on Linux
+  - JDK-8395690: CA certificate improvements
+  - JDK-8396048: (tz) Update to tzdata2026f
+
+Notes on individual issues:
+===========================
+
+security-libs/javax.net.ssl:
+
+JDK-8259662: Don't wrap SocketExceptions into SSLExceptions in SSLSocketImpl
+============================================================================
+The introduction of the TLS 1.3 implementation in OpenJDK 8u272
+changed the behaviour of SSLSocketImpl and SSLTransport so that a
+SocketException was wrapped inside an SSLException.  This release
+restores the original behaviour where the SocketException is thrown as
+is.
+
+core-libs/javax.naming:
+
+JDK-8290368: Introduce LDAP and RMI protocol-specific object factory filters to JNDI implementation
+===================================================================================================
+In the April 2021 security updates, `jdk.jndi.object.factoriesFilter`
+was introduced as both a System and Security property to control
+whether a specific object factory was permitted to instantiate objects
+from the remote object references obtained using the protocols used in
+JNDI.  By default, it was set to `*` to allow all object factory
+classes.
+
+With this update, two additional properties are introduced for more
+granular control of each JNDI protocol:
+
+* `jdk.jndi.ldap.object.factoriesFilter` which filters object factory
+classes used with object references obtained from a JNDI/LDAP context.
+Its default value is `java.naming/com.sun.jndi.ldap.**;!*` to allow
+only object factories defined in the `java.naming` module.
+
+* `jdk.jndi.rmi.object.factoriesFilter` which filters object factory
+classes used with object references obtained from a JNDI/RMI context.
+Its default value is `jdk.naming.rmi/com.sun.jndi.rmi.**;!*` to allow
+only object factories defined in the `jdk.naming.rmi` module.
+
+All three properties are available as both System and Security
+properties, with the System property taking precedence over the
+Security property where the default is defined.
+
+Each filter can return a result of ALLOWED, REJECTED and UNDECIDED
+using the Status enumeration from `java.io.ObjectInputFilter`.  For an
+object factory class to be accepted, either the global filter,
+`jdk.jndi.object.factoriesFilter`, or the filter for the specific
+protocol must return ALLOWED and neither must return REJECTED.
+
+If an application depends on custom object factories to instantiate
+objects from remote RMI or LDAP object references, the appropriate
+filter property will need to be adjusted to allow these factories to
+function.  Failure to do so will lead to the factory being blocked by
+the filter and a plain `javax.naming.Reference` instance returned
+instead.
+
+JDK-8382407: Enhance LDAP Lookups
+=================================
+In the October 2024 security update, the LDAP provider was altered to
+require an explicit opt-in for the transparent deserialisation of Java
+objects.  Since that release, applications that wish to reconstruct
+Java objects and RMI stubs from LDAP attributes have needed to set the
+System property `com.sun.jndi.ldap.object.trustSerialData` to `true`.
+
+A new System property is introduced in this release,
+`jdk.jndi.ldap.disabledURLSchemes`, to increase the flexibility of
+this filtering.  By default, the setting of this new property will
+follow `com.sun.jndi.ldap.object.trustSerialData` by being set to
+empty if `trustSerialData` is `true` (i.e. no filtering) and "rmi" if
+`trustSerialData` is `false` (the default).  Setting the new property
+to a comma-separated list of schemes allows further filtering to be
+specified, superseding the limited filtering of `trustSerialData`.
+
+hotspot/runtime:
+
+JDK-8313083: Print 'rss' and 'cache' as part of the container information
+=========================================================================
+In this release, the information provided for containers is improved
+by inclusion of the memory usage information for the Resident Set Size
+(RSS) and the cache, in bytes.  This is visible in the output of `jcmd
+<PID> VM.info`, where `<PID>` is the running JVM, and in the `hs_err`
+file generated on abrupt JVM termination.
+
+core-libs/java.net:
+
+JDK-8373677: Clear text HttpServer connection could fail fast if receiving SSL ClientHello
+==========================================================================================
+The backport of this change to OpenJDK 8u introduces a new test case,
+`jdk/test/com/sun/net/httpserver/ClearTextServerSSL.java`.  At
+present, this requires the use of version 7 or later of jtreg, while
+OpenJDK 8 is still often used with earlier versions.  Such cases are
+becoming frequent with such backports and we believe it would be
+better long-term to focus on moving OpenJDK 8 to a higher minimum
+version of jtreg than to continually make significant alterations that
+diverge the test further from the version in OpenJDK 11 and later.  We
+welcome feedback from end users on this issue.
+
+core-libs/java.sql:
+
+JDK-8383301: Enhance WebRowSets
+===============================
+WebRowSet XML is now validated against the standard schema, which is
+packaged with this release (webrowset.xsd and sqlxml.xsd).  If
+validation causes issues with legacy documents, it may be disabled by
+setting the new System property `jdk.sql.rowset.webrowsetValidation`
+to `false`.
+
+xml/jaxp:
+
+JDK-8383699: Enhance XPath Expressions
+======================================
+The XSLT function `system-property()` can be used to access system
+properties of the JDK.  In this release, this access is now restricted
+to those properties defined by XSLT.  To access all system properties
+as before, the new System property `jdk.xml.allowNonXSLTSysProps` must
+be set to `true`.
+
+JDK-8384654: Enhance Template Handling
+======================================
+In this release, the deserialization of instances of the
+`TemplatesImpl` class is now disabled by default.  To re-enable
+deserialization, the System property
+`jdk.xml.enableTemplatesImplDeserialization` must be set to `true`
+
+core-libs/java.rmi:
+
+JDK-8383956: Enhance RMI connections
+====================================
+OpenJDK 8 bundles a CGI script, `java-rmi.cgi.sh`, which can be placed
+on a Web server and used to forward RMI requests via HTTP, using the
+`sun.rmi.transport.proxy.CGIHandler` class.  The port which will
+receive the forwarded requests is specified in the HTTP query string,
+using `forward=<port>`.
+
+In this release, the `CGIHandler` class is updated so that it will
+only forward ports specified by the CGI script using the new System
+property, `sun.rmi.transport.proxy.forwardPermit`.  By default, no
+ports are forwarded.
+
+To continue using this proxy mechanism, the updated `java-rmi.cgi.sh`
+must be placed on the Web server and adjusted so that the
+`FORWARD_PERMIT` shell variable is set to a comma-separated list of
+ports or port ranges.  To retain the old behaviour, `FORWARD_PERMIT`
+should be set to `1024-65535`.
+
+other-libs/corba:
+
+JDK-8386175: Enhance CORBA
+==========================
+A maximum input buffer length is now imposed on CORBA transactions by
+default.  An incoming length field containing a value larger than the
+maximum will trigger a marshalling exception.  This maximum can be
+controlled using the new System property
+`com.sun.CORBA.maximumBufferLength`.  The default value of this
+property is 2,097,152 bytes (or 2^21), which is the same maximum
+acceptable GIOP message size as used by omniORB.  To run with no
+maximum as before, the property should be specified with either no
+value or a value equal to or below zero.
+
+security-libs/java.security:
+
+JDK-8387123: Remove LuxTrust Global Root CA
+===========================================
+The following root certificate from LuxTrust has been removed from the
+`cacerts` keystore:
+
+Alias Name: luxtrustglobalrootca [jdk]
+Distinguished Name: CN=LuxTrust Global Root, O=LuxTrust s.a., C=LU
+SHA256: A1:B2:DB:EB:64:E7:06:C6:16:9E:3C:41:18:B2:3B:AA:09:01:8A:84:27:66:6D:8B:F0:E2:88:91:EC:05:19:50
+
+JDK-8395690: CA certificate improvements
+========================================
+The following root certificates associated with eMudhra have been
+removed from the `cacerts` keystore:
+
+Alias Name: comodoaaaca [jdk]
+Distinguished Name: CN=AAA Certificate Services, O=Comodo CA Limited, L=Salford, ST=Greater Manchester, C=GB
+SHA256: D7:A7:A0:FB:5D:7E:27:31:D7:71:E9:48:4E:BC:DE:F7:1D:5F:0C:3E:0A:29:48:78:2B:C8:3E:E0:EA:69:9E:F4
+
+Alias Name: emsignrootcag1 [jdk]
+Distinguished Name: CN=emSign Root CA - G1, O=eMudhra Technologies Limited, OU=emSign PKI, C=IN
+SHA256: 40:F6:AF:03:46:A9:9A:A1:CD:1D:55:5A:4E:9C:CE:62:C7:F9:63:46:03:EE:40:66:15:83:3D:C8:C8:D0:03:67
+
+Alias Name: emsigneccrootcag3 [jdk]
+Distinguished Name: CN=emSign ECC Root CA - G3, O=eMudhra Technologies Limited, OU=emSign PKI, C=IN
+SHA256: 86:A1:EC:BA:08:9C:4A:8D:3B:BE:27:34:C6:12:BA:34:1D:81:3E:04:3C:F9:E8:A8:62:CD:5C:57:A3:6B:BE:6B
+
+Alias Name: emsignrootcag2 [jdk]
+Distinguished Name: CN=emSign Root CA - G2, O=eMudhra Technologies Limited, OU=emSign PKI, C=IN
+SHA256: 1A:A0:C2:70:9E:83:1B:D6:E3:B5:12:9A:00:BA:41:F7:EE:EF:02:08:72:F1:E6:50:4B:F0:F6:C3:F2:4F:3A:F3
+
+New in release OpenJDK 8u504 (2026-08-18):
+===========================================
+Live versions of these release notes can be found at:
+  * https://bit.ly/openjdk8u504
+
+* CVEs
+  - CVE-2026-60589
+  - CVE-2026-61308
+  - CVE-2026-70907
+* Changes
+  - JDK-8382471: Improve Resource Resolving
+  - JDK-8384708: Enhance HTTP Connections
+  - JDK-8385390: Update FreeType to 2.14.3
+  - JDK-8386205: Enhance TLS server
+  - JDK-8388811: [8u] VS2010 build broken by JDK-8374058
+  - JDK-8389477: Bump update version for OpenJDK: 8u504
+
+New in release OpenJDK 8u502 (2026-07-21):
+===========================================
+Live versions of these release notes can be found at:
+  * https://bit.ly/openjdk8u502
+
+* CVEs
+  - CVE-2026-46968
+  - CVE-2026-47010
+  - CVE-2026-47021
+  - CVE-2026-47027
+  - CVE-2026-60147
+  - CVE-2026-47059
+  - CVE-2026-47063
+  - CVE-2026-47057
+  - CVE-2026-47058
+  - CVE-2026-41254
+* Changes
+  - JDK-6815126: intermittent SimulResumerTest.java failure
+  - JDK-8162545: Mac build failure
+  - JDK-8199138: Add RISC-V support to Zero
+  - JDK-8209362: sun/security/ssl/SSLSocketImpl/ReuseAddr.java failed due to "BindException: Address already in use (Bind failed)"
+  - JDK-8246330: Add TLS Tests for Legacy ECDSA curves
+  - JDK-8249159: Downport test rework for SSLSocketTemplate from 8224650
+  - JDK-8261235: C1 compilation fails with assert(res->vreg_number() == index) failed: conversion check
+  - JDK-8273135: java/awt/color/ICC_ColorSpace/MTTransformReplacedProfile.java crashes in liblcms.dylib with NULLSeek+0x7
+  - JDK-8274736: Concurrent read/close of SSLSockets causes SSLSessions to be invalidated unnecessarily
+  - JDK-8280158: New test from JDK-8274736 failed with/without patch in JDK11u
+  - JDK-8298873: Update IllegalRecordVersion.java for changes to TLS implementation
+  - JDK-8301189: validate-source fails after JDK-8298873
+  - JDK-8314730: GHA: Drop libfreetype6-dev transitional package in favor of libfreetype-dev
+  - JDK-8321489: Update LCMS to 2.16
+  - JDK-8336451: [11u] GHA macos-13 and macos-15 builders are unable to resolve local hostname
+  - JDK-8348110: Update LCMS to 2.17
+  - JDK-8351359: OperatingSystemMXBean: values from getCpuLoad and getProcessCpuLoad are stale after 24.8 days (Windows)
+  - JDK-8363966: GHA: Switch cross-compiling sysroots to Debian trixie
+  - JDK-8368041: Enhance TLS certificate handling
+  - JDK-8369996: Testcase java/net/Socket/B8312065.java fails on Mac, AIX and Solaris
+  - JDK-8372351: Add 2 WISeKey roots
+  - JDK-8374058: Enhance JPEG handling
+  - JDK-8374888: Implement internal test cache to help UserIterCount test performance
+  - JDK-8375065: Update LCMS to 2.18
+  - JDK-8377158: Enhance XBM image support
+  - JDK-8377498: Improve HttpServer handling
+  - JDK-8377833: Enhance Jar file processing
+  - JDK-8378631: Update Zlib Data Compression Library to Version 1.3.2
+  - JDK-8378687: Improve delegation of HttpURLConnection
+  - JDK-8379684: Bump update version of OpenJDK: 8u502
+  - JDK-8380377: [8u] Problem list CAInterop.java#teliarootcav2
+  - JDK-8380672: Improve certification checking
+  - JDK-8380689: distrust/Chunghwa.java test fails with a compilation error
+  - JDK-8380947: Add pull request template
+  - JDK-8381039: Enhance AWT ImagingLib
+  - JDK-8381049: Enhance Jar handling
+  - JDK-8381185: Improve Nashorn index handling
+  - JDK-8381195: Enhance Dataview Implementation
+  - JDK-8381519: Enhance Der Value Handling
+  - JDK-8381796: Enhance Certificate parsing
+  - JDK-8383175: (tz) Update Timezone Data to 2026b
+  - JDK-8383354: Update LCMS to 2.19.1
+  - JDK-8383473: Follow on from tzdata2026b time change to include temporary hack BC time change
+  - JDK-8384158: GHA: Downgrade Windows GHA runners to windows-2022 temporarily
+
+Notes on individual issues:
+===========================
+
+security-libs/java.security:
+
+JDK-8372351: Add 2 WISeKey roots
+================================
+The following root certificates have been added to the cacerts
+truststore:
+
+Alias Name: wisekeyglobalrootgbca
+Distinguished Name: CN=OISTE WISeKey Global Root GB CA, OU=OISTE Foundation Endorsed, O=WISeKey, C=CH
+Serial Number: 76b1205274f0858746b3f8231af6c2c0
+Valid From: Mon Dec 01 15:00:32 GMT 2014
+Valid Until: Thu Dec 01 15:10:31 GMT 2039
+
+Alias Name: wisekeyglobalrootgcca
+Distinguished Name: CN=OISTE WISeKey Global Root GC CA, OU=OISTE Foundation Endorsed, O=WISeKey, C=CH
+Serial Number: 212a560caeda0cab4045bf2ba22d3aea
+Valid From: Tue May 09 09:48:34 GMT 2017
+Valid Until: Fri May 09 09:58:33 GMT 2042
+
+JDK-8381796: Enhance Certificate parsing
+========================================
+With this release of OpenJDK, a security and system property
+`com.sun.security.crl.maxSize` is introduced which acts as a maximum
+size limit on a Certificate Revocation List (CRL) downloaded over the
+network.  For URICertStore requests, the value is the maximum size in
+bytes of the DER-encoded CRL.  For LDAPCertStore queries, the
+threshold is the sum of all CRLs downloaded from a single search.  By
+default, the maximum size is 20MiB (20971520 bytes) and CRLs larger
+than this will be discarded.  A value less than zero may be used to
+turn off the size limit and non-numeric values will be ignored.  A
+non-empty value for the system property takes precedence over the
+security property.  Enabling 'certpath' debug logging will output the
+current size limit and note any discarded CRLs.
+
+New in release OpenJDK 8u492 (2026-04-21):
+===========================================
+Live versions of these release notes can be found at:
+  * https://bit.ly/openjdk8u492
+
+* CVEs
+  - CVE-2026-22007
+  - CVE-2026-22013
+  - CVE-2026-22016
+  - CVE-2026-22018
+  - CVE-2026-22021
+  - CVE-2026-23865
+  - CVE-2026-34268
+* Changes
+  - JDK-8056039: Hotspot does not compile with clang 3.4 on Linux
+  - JDK-8074840: Resolve disabled warnings for libjli and libjli_static
+  - JDK-8132786: java/security/cert/CertPathValidator/OCSP/AIACheck.java fails intermittently
+  - JDK-8153147: Mark java/net/BindException/Test.java as intermittently failing
+  - JDK-8157758: JDK9 does not compile on Linux with GCC 6.1 because left-shifting a negative number has undefined behavior
+  - JDK-8170464: Remove shell script from compiler/c2/cr7005594/Test7005594.java
+  - JDK-8174734: Safepoint sync time did not increase
+  - JDK-8186149: quarantine gc/survivorAlignment/TestPromotionFromSurvivorToTenuredAfterMinorGC.java
+  - JDK-8220658: Improve the readability of container information in the error log
+  - JDK-8223145: Replace wildcard address with loopback or local host in tests - part 1
+  - JDK-8225487: giflib legal file is missing attribution for openbsd-reallocarray.c.
+  - JDK-8237834: com/sun/jndi/ldap/LdapDnsProviderTest.java failing with LDAP response read timeout
+  - JDK-8251189: com/sun/jndi/ldap/LdapDnsProviderTest.java failed due to timeout
+  - JDK-8264524: jdk/internal/platform/docker/TestDockerMemoryMetrics.java fails due to swapping not working
+  - JDK-8274893: Update java.desktop classes to use try-with-resources
+  - JDK-8277159: Fix java/nio/file/FileStore/Basic.java test by ignoring /run/user/* mount points
+  - JDK-8284758: [linux] improve print_container_info
+  - JDK-8285836: sun/net/www/http/KeepAliveCache/KeepAliveProperty.java failed with "RuntimeException: Failed in server"
+  - JDK-8287011: Improve container information
+  - JDK-8303482: Update LCMS to 2.15
+  - JDK-8312518: [macos13] setFullScreenWindow() shows black screen on macOS 13 & above
+  - JDK-8313770: jdk/internal/platform/docker/TestSystemMetrics.java fails on Ubuntu
+  - JDK-8328999: Update GIFlib to 5.2.2
+  - JDK-8339271: giflib attribution correction
+  - JDK-8343622: AesDkCrypto.stringToKey should not return null
+  - JDK-8345578: New test in JDK-8343622 fails with a promoted build
+  - JDK-8347911: Limit the length of inflated text chunks
+  - JDK-8348014: Enhance certificate processing
+  - JDK-8350813: Rendering of bulky sound bank from MIDI sequence can cause OutOfMemoryError
+  - JDK-8353657: [8u] Test tools/launcher/VersionCheck.java fails with debug build
+  - JDK-8360869: jcstress is able to crash jdk8 on aarch64 with jfr on
+  - JDK-8361748: Enforce limits on the size of an XBM image
+  - JDK-8364373: Transform Affine transformations
+  - JDK-8364465: Enhance behavior of some intrinsics
+  - JDK-8369226: GHA: Switch to MacOS 15
+  - JDK-8369282: Distrust TLS server certificates anchored by Chunghwa ePKI Root CA
+  - JDK-8369575: Enhance crypto algorithm support
+  - JDK-8370529: Enhance Path Factories Redux
+  - JDK-8370615: Improve Kerberos credentialing
+  - JDK-8370986: Enhance Zip file reading
+  - JDK-8370995: Enhance ZipFile usage
+  - JDK-8371830: Enhance certificate chain validation
+  - JDK-8371935: Enhance key generation
+  - JDK-8372660: [8u] ProblemList TestCPUAwareness until 8370492 is addressed
+  - JDK-8373250: Bump update version of OpenJDK: 8u492
+  - JDK-8373290: Update FreeType to 2.14.1
+  - JDK-8373476: (tz) Update Timezone Data to 2025c
+  - JDK-8373727: New XBM images parser regression: only the first line of the bitmap array is parsed
+  - JDK-8374899: [8u] Fully handle clang as the toolchain in flags.m4
+  - JDK-8374917: [8u] C++ flags get passed to C compiles in the HotSpot build
+  - JDK-8374948: [8u] saproc & jsig builds add duplicate linker flags on Darwin/MacOS
+  - JDK-8375063: Update Libpng to 1.6.54
+  - JDK-8375189: [8u] Problem list CAInterop.java#microsoftrsa2017
+  - JDK-8376225: [8u] GHA: Apply work-around for missing JNF for MacOSX builds
+  - JDK-8376272: [8u] Windows x86-32 fails to build after JDK-8359501
+  - JDK-8376338: Test7005594.sh fails when given a memory value with decimals
+  - JDK-8376352: [8u] Build failure on Windows 32-bit after JDK-8362308
+  - JDK-8377344: [8u] Compilation failure on Windows for Linux-specific platform metric tests
+  - JDK-8377526: Update Libpng to 1.6.55
+  - JDK-8379035: (tz) Update Timezone Data to 2026a
+  - JDK-8379158: Update FreeType to 2.14.2
+  - JDK-8379256: Update GIFlib to 6.1.1
+  - JDK-8380078: Update GIFlib to 6.1.2
+  - JDK-8380959: Update Libpng to 1.6.56
+  - JDK-8382047: Update Libpng to 1.6.57
+
+Notes on individual issues:
+===========================
+
+security-libs/javax.net.ssl:
+
+JDK-8369282: Distrust TLS server certificates anchored by Chunghwa ePKI Root CA
+===============================================================================
+In accordance with similar plans recently announced by Google and
+Mozilla, the JDK will not trust Transport Layer Security (TLS)
+certificates issued after the 17th of March 2026 which are anchored by
+Chungwa root certificates.
+
+Certificates issued on or before the 17th of March, 2026 will continue
+to be trusted until they expire.
+
+If a server's certificate chain is anchored by an affected
+certificate, attempts to negotiate a TLS session will fail with an
+Exception that indicates the trust anchor is not trusted. For example,
+
+"TLS server certificate issued after 2026-03-17 and anchored by a
+distrusted legacy Chungwa root CA: OU=ePKI Root Certification
+Authority, O="Chunghwa Telecom Co.", Ltd. C=TW"
+
+To check whether a certificate in a JDK keystore is affected by this
+change, you can the `keytool` utility:
+
+keytool -v -list -alias <your_server_alias> -keystore <your_keystore_filename>
+
+If any of the certificates in the chain are affected by this change,
+then you will need to update the certificate or contact the
+organisation responsible for managing the certificate.
+
+These restrictions apply to the following Chungwa root certificates
+included in the JDK:
+
+Alias name: chunghwaepkirootca
+OU=ePKI Root Certification Authority
+O="Chunghwa Telecom Co., Ltd."
+C=TW
+SHA256:A6:F4:DC:63:A2:4B:FD:CF:54:EF:2A:6A:08:2A:0A:72:DE:35:80:3E:2F:F5:FF:52:7A:E5:D8:72:06:DF:D5
+
+Users can, *at their own risk*, remove this restriction by modifying
+the `java.security` configuration file (or override it by using the
+`java.security.properties` system property) so "CHUNGWA_TLS" is no
+longer listed in the `jdk.security.caDistrustPolicies` security
+property.
+
+New in release OpenJDK 8u482 (2026-01-20):
+===========================================
+Live versions of these release notes can be found at:
+  * https://bit.ly/openjdk8u482
+
+* CVEs
+  - CVE-2026-21925
+  - CVE-2026-21932
+  - CVE-2026-21933
+  - CVE-2026-21945
+* Changes
+  - JDK-8154043: Fields not reachable anymore by tab-key, because of new tabbing behaviour of radio button groups.
+  - JDK-8182577: Exception when Tab key moves focus to a JCheckbox with a custom ButtonModel
+  - JDK-8193017: Import freetype sources into OpenJDK source tree
+  - JDK-8211804: Constant AO_UNUSED_MBZ uses left shift of negative value
+  - JDK-8212155: Race condition when posting dynamic_code_generated event leads to JVM crash
+  - JDK-8212678: Windows IME related patch
+  - JDK-8219006: AArch64: Register corruption in slow subtype check
+  - JDK-8222362: Upgrade to Freetype 2.10.0
+  - JDK-8227324: Upgrade to freetype 2.10.1
+  - JDK-8247867: Upgrade to freetype 2.10.2
+  - JDK-8258805: Japanese characters not entered by mouse click on Windows 10
+  - JDK-8261170: Upgrade to FreeType 2.10.4
+  - JDK-8265429: Improve GCM encryption
+  - JDK-8269668: [aarch64] java.library.path not including /usr/lib64
+  - JDK-8285686: Update FreeType to 2.12.0
+  - JDK-8290334: Update FreeType to 2.12.1
+  - JDK-8293672: Update freetype md file
+  - JDK-8297088: Update LCMS to 2.14
+  - JDK-8298974: Add ftcolor.c to imported freetype sources
+  - JDK-8305072: Win32ShellFolder2.compareTo is inconsistent
+  - JDK-8306881: Update FreeType to 2.13.0
+  - JDK-8316028: Update FreeType to 2.13.2
+  - JDK-8316030: Update Libpng to 1.6.40
+  - JDK-8317970: Bump target macosx-x64 version to 11.00.00
+  - JDK-8329004: Update Libpng to 1.6.43
+  - JDK-8339280: jarsigner -verify performs cross-checking between CEN and LOC
+  - JDK-8341496: Improve JMX connections
+  - JDK-8345358: Some DLL Files are missing Windows Properties
+  - JDK-8348596: Update FreeType to 2.13.3
+  - JDK-8348598: Update Libpng to 1.6.47
+  - JDK-8353299: VerifyJarEntryName.java test fails
+  - JDK-8354941: Build failure with glibc 2.42 due to uabs() name collision
+  - JDK-8359501: Enhance Handling of URIs
+  - JDK-8362208: [8u] Buffer overflow in g1GCPhaseTimes.cpp::LineBuffer::_buffer
+  - JDK-8362308: Enhance Bitmap operations
+  - JDK-8362632: Improve HttpServer Request handling
+  - JDK-8364214: Enhance polygon data support
+  - JDK-8364597: Replace THL A29 Limited with Tencent
+  - JDK-8364660: ClassVerifier::ends_in_athrow() should be removed
+  - JDK-8365058: Enhance CopyOnWriteArraySet
+  - JDK-8365271: Improve Swing supports
+  - JDK-8366574: Bump update version of OpenJDK: 8u482
+  - JDK-8367115: [8u] Problem list CAInterop.java#actalisauthenticationrootca test
+  - JDK-8367257: [8u] Problem list CAInterop.java#entrustrootcag4 test
+  - JDK-8367782: VerifyJarEntryName.java: Fix modifyJarEntryName to operate on bytes and re-introduce verifySignatureEntryName
+  - JDK-8368032: Enhance Certificate Checking
+  - JDK-8371334: [8u] GHA: installation of VS2010 hangs
+  - JDK-8371352: [8u] Fix VS2010 build issue in check_code.c
+  - JDK-8371387: [8u] hotspot needs to recognise latest VS2022
+  - JDK-8372534: Update Libpng to 1.6.51
+
+Notes on individual issues:
+===========================
+
+core-svc/javax.management:
+
+JDK-8341496: Improve JMX connections
+====================================
+With this release of OpenJDK, SSL connections created by
+`javax.rmi.ssl.SslRMIClientSocketFactory` now enable HTTPS-based
+endpoint identification by default.  This can be disabled by setting
+the new system property
+`jdk.rmi.ssl.client.enableEndpointIdentification` to false.
+
+security-libs/java.security:
+
+JDK-8368032: Enhance Certificate Checking
+=========================================
+OpenJDK supports the authorityInfoAccess extension in X.509
+certificates when the `com.sun.security.enableAIAcaIssuers` system
+property is set to `true`.  With this release of OpenJDK, a security
+and system property `com.sun.security.allowedAIALocations` is
+introduced which acts as a filter on the URIs specified in the
+extension.  By default, the property is empty, which will cause all
+URIs to be denied when the extension is enabled.  A value of `any` may
+be used to allow all URIs or a whitespace-separated list of filters
+may be used for more fine-grained control.  The syntax of the filters
+is specified in the `java.security` file.  A non-empty value for the
+system property takes precedence over the security property.
+
+New in release OpenJDK 8u472 (2025-10-21):
+===========================================
+Live versions of these release notes can be found at:
+  * https://bit.ly/openjdk8u472
+
+* CVEs
+  - CVE-2025-53057
+  - CVE-2025-53066
+* Changes
+  - JDK-7102969: currency.properties supercede not working correctly
+  - JDK-8041924: [TESTBUG] sun/net/www/http/ChunkedOutputStream/checkError.java fails on some systems
+  - JDK-8044051: Test jdk/lambda/vm/InterfaceAccessFlagsTest.java gets IOException during compilation
+  - JDK-8056283: @ignore tools/javac/defaultMethods/Assertions.java until JDK-8047675 is fixed
+  - JDK-8081734: ConcurrentHashMap/ConcurrentAssociateTest.java, times out 90% of time on sparc with 256 cpu.
+  - JDK-8157138: Error while fetching currency instance by Currency.getInstance(currencycode)
+  - JDK-8160767: [TEST_BUG] java/awt/Frame/MaximizedToIconified/MaximizedToIconified.java
+  - JDK-8185348: Major performance regression in GetMethodDeclaringClass and other JVMTI Method functions
+  - JDK-8185500: [TESTBUG] Add keywords headful/printer in java/awt and javax tests.
+  - JDK-8186259: IOExceptionIfEncodedURLTest.sh versus IOExceptionIfEncodedURLTest.java
+  - JDK-8205653: test/jdk/sun/management/jmxremote/bootstrap/RmiRegistrySslTest.java and RmiSslBootstrapTest.sh fail with handshake_failure
+  - JDK-8228658: test GetTotalSafepointTime.java fails on fast Linux machines with Total safepoint time 0 ms
+  - JDK-8275303: sun/java2d/pipe/InterpolationQualityTest.java fails with D3D basic render driver
+  - JDK-8312065: Socket.connect does not timeout when profiling
+  - JDK-8335978: [8u] incorrect include file name in semaphore.inline.hpp
+  - JDK-8339414: Fix JDK-8202369 incorrect backport for 8u
+  - JDK-8340387: Update OS detection code to recognize Windows Server 2025
+  - JDK-8345414: Google CAInterop test failures
+  - JDK-8348760: RadioButton is not shown if JRadioButtonMenuItem is rendered with ImageIcon in WindowsLookAndFeel
+  - JDK-8351624: [8u] Xerces-J version wrong in THIRD_PARTY_README after JDK-7150324
+  - JDK-8352302: Test sun/security/tools/jarsigner/TimestampCheck.java is failing
+  - JDK-8352637: Enhance bytecode verification
+  - JDK-8356294: Enhance Path Factories
+  - JDK-8358328: Bump update version of OpenJDK: 8u472
+  - JDK-8358538: Update GHA Windows runner to 2025
+  - JDK-8360937: Enhance certificate handling
+  - JDK-8361212: Remove AffirmTrust root CAs
+  - JDK-8363965: GHA: Switch cross-compiling sysroots to Debian bookworm
+  - JDK-8365375: Method SU3.setAcceleratorSelectionForeground assigns to acceleratorForeground
+  - JDK-8365389: Remove static color fields from SwingUtilities3 and WindowsMenuItemUI
+  - JDK-8365560: [8u] ppc64le MaxRAM default is too low at 4GiB
+  - JDK-8365811: test/jdk/java/net/CookieHandler/B6644726.java failure - "Should have 5 cookies. Got only 4, expires probably didn't parse correctly"
+  - JDK-8366112: [8u] GHA: Fix broken installation of Windows SDK
+  - JDK-8368308: ISO 4217 Amendment 180 Update
+
+Notes on individual issues:
+===========================
+
+security-libs/java.security:
+
+JDK-8361212: Remove AffirmTrust root CAs
+========================================
+The following root certificates from AffirmTrust, which were
+deactivated in the 8u432 release of October 2024, have been removed
+from the `cacerts` keystore:
+
+Alias name: affirmtrustcommercialca [jdk]
+CN=AffirmTrust Commercial
+O=AffirmTrust
+C=US
+SHA256: 03:76:AB:1D:54:C5:F9:80:3C:E4:B2:E2:01:A0:EE:7E:EF:7B:57:B6:36:E8:A9:3C:9B:8D:48:60:C9:6F:5F:A7
+
+Alias name: affirmtrustnetworkingca [jdk]
+CN=AffirmTrust Networking
+O=AffirmTrust
+C=US
+SHA256: 0A:81:EC:5A:92:97:77:F1:45:90:4A:F3:8D:5D:50:9F:66:B5:E2:C5:8F:CD:B5:31:05:8B:0E:17:F3:F0B4:1B
+
+Alias name: affirmtrustpremiumca [jdk]
+CN=AffirmTrust Premium
+O=AffirmTrust
+C=US
+SHA256: 70:A7:3F:7F:37:6B:60:07:42:48:90:45:34:B1:14:82:D5:BF:0E:69:8E:CC:49:8D:F5:25:77:EB:F2:E9:3B:9A
+
+Alias name: affirmtrustpremiumeccca [jdk]
+CN=AffirmTrust Premium ECC
+O=AffirmTrust
+C=US
+SHA256: BD:71:FD:F6:DA:97:E4:CF:62:D1:64:7A:DD:25:81:B0:7D:79:AD:F8:39:7E:B4:EC:BA:9C:5E:84:88:82:14:23
+
+New in release OpenJDK 8u462 (2025-07-15):
+===========================================
+Live versions of these release notes can be found at:
+  * https://bit.ly/openjdk8u462
+
+* CVEs
+  - CVE-2025-30749
+  - CVE-2025-30754
+  - CVE-2025-30761
+  - CVE-2025-50106
+* Changes
+  - JDK-8026976: ECParameters, Point does not match field size
+  - JDK-8028998: [TEST_BUG] [macosx] java/awt/dnd/DropTargetEnterExitTest/MissedDragExitTest.java failed
+  - JDK-8046883: com/sun/jdi/ProcessAttachTest.sh gets "java.io.IOException: Invalid process identifier" on windows
+  - JDK-8071996: split_if accesses NULL region of ConstraintCast
+  - JDK-8159694: HiDPI, Unity, java/awt/dnd/DropTargetEnterExitTest/MissedDragExitTest.java
+  - JDK-8186143: keytool -ext option doesn't accept wildcards for DNS subject alternative names
+  - JDK-8186787: clang-4.0 SIGSEGV in Unsafe_PutByte
+  - JDK-8248001: javadoc generates invalid HTML pages whose ftp:// links are broken
+  - JDK-8274597: Some of the dnd tests time out and fail intermittently
+  - JDK-8274606: Fix jaxp/javax/xml/jaxp/unittest/transform/SurrogateTest.java test
+  - JDK-8278472: Invalid value set to CANDIDATEFORM structure
+  - JDK-8293107: GHA: Bump to Ubuntu 22.04
+  - JDK-8296631: NSS tests failing on OL9 linux-aarch64 hosts
+  - JDK-8303770: Remove Baltimore root certificate expiring in May 2025
+  - JDK-8341946: [8u] sun/security/pkcs11/ec/ tests fail on RHEL9
+  - JDK-8345133: Test sun/security/tools/jarsigner/TsacertOptionTest.java failed: Warning found in stdout
+  - JDK-8345625: Better HTTP connections
+  - JDK-8346887: DrawFocusRect() may cause an assertion failure
+  - JDK-8348989: Better Glyph drawing
+  - JDK-8349111: Enhance Swing supports
+  - JDK-8349594: Enhance TLS protocol support
+  - JDK-8350498: Remove two Camerfirma root CA certificates
+  - JDK-8351098: Bump update version of OpenJDK: 8u462
+  - JDK-8351422: Improve scripting supports
+  - JDK-8351439: [8u] test/java/util/TimeZone/tools/share/Makefile use wrong path to tzdb
+  - JDK-8352716: (tz) Update Timezone Data to 2025b
+  - JDK-8356096: ISO 4217 Amendment 179 Update
+  - JDK-8359170: Add 2 TLS and 2 CS Sectigo roots
+  - JDK-8360147: Better Glyph drawing redux
+
+Notes on individual issues:
+===========================
+
+security-libs/java.security:
+
+JDK-8303770: Remove Baltimore root certificate expiring in May 2025
+===================================================================
+The following root certificate from Baltimore has been removed from
+the `cacerts` keystore:
+
+Alias Name: baltimorecybertrustca [jdk]
+Distinguished Name: CN=Baltimore CyberTrust Root, OU=CyberTrust, O=Baltimore, C=IE
+
+JDK-8350498: Remove two Camerfirma root CA certificates
+=======================================================
+The following expired root certificates from Camerfirma have been
+removed from the `cacerts` keystore:
+
+Alias name: camerfirmachamberscommerceca [jdk]
+CN=Chambers of Commerce Root
+OU=http://www.chambersign.org
+O=AC Camerfirma SA CIF A82743287
+C=EU
+SHA256: 0C:25:8A:12:A5:67:4A:EF:25:F2:8B:A7:DC:FA:EC:EE:A3:48:E5:41:E6:F5:CC:4E:E6:3B:71:B3:61:60:6A:C3
+
+Alias name: camerfirmachambersignca [jdk]
+CN=Global Chambersign Root - 2008
+O=AC Camerfirma S.A.
+SERIALNUMBER=A82743287
+L=Madrid (see current address at www.camerfirma.com/address)
+C=EU
+SHA256: 13:63:35:43:93:34:A7:69:80:16:A0:D3:24:DE:72:28:4E:07:9D:7B:52:20:BB:8F:BD:74:78:16:EE:BE:BA:CA
+
+JDK-8359170: Add 2 TLS and 2 CS Sectigo roots
+=============================================
+The following root certificates have been added to the cacerts
+truststore:
+
+Name: Sectigo Limited
+Alias Name: sectigocodesignroote46
+Distinguished Name: CN=Sectigo Public Code Signing Root E46, O=Sectigo Limited, C=GB
+
+Name: Sectigo Limited
+Alias Name: sectigocodesignrootr46
+Distinguished Name: CN=Sectigo Public Code Signing Root R46, O=Sectigo Limited, C=GB
+
+Name: Sectigo Limited
+Alias Name: sectigotlsroote46
+Distinguished Name: Sectigo Public Server Authentication Root E46, O=Sectigo Limited, C=GB
+
+Name: Sectigo Limited
+Alias Name: sectigotlsrootr46
+Distinguished Name: Sectigo Public Server Authentication Root R46, O=Sectigo Limited, C=GB
+
+New in release OpenJDK 8u452 (2025-04-15):
+===========================================
+Live versions of these release notes can be found at:
+  * https://bit.ly/openjdk8u452
+
+* CVEs
+  - CVE-2025-21587
+  - CVE-2025-30691
+  - CVE-2025-30698
+* Changes
+  - JDK-8037013: [TESTBUG] Fix test/java/lang/ClassLoader/Assert.sh on AIX
+  - JDK-8048215: [TESTBUG] java/lang/management/ManagementFactory/ThreadMXBeanProxy.java Expected non-null LockInfo
+  - JDK-8068305: [TEST_BUG] Test java/awt/Mixing/HWDisappear.java fails with GTKL&F
+  - JDK-8212096: javax/net/ssl/ServerName/SSLEngineExplorerMatchedSNI.java failed intermittently due to SSLException: Tag mismatch
+  - JDK-8227651: Tests fail with SSLProtocolException: Input record too big
+  - JDK-8240235: jdk.test.lib.util.JarUtils updates jar files incorrectly
+  - JDK-8244966: Add .vscode to .hgignore and .gitignore
+  - JDK-8250825: C2 crashes with assert(field != __null) failed: missing field
+  - JDK-8255466: C2 crashes at ciObject::get_oop() const+0x0
+  - JDK-8261020: Wrong format parameter in create_emergency_chunk_path
+  - JDK-8265019: Update tests for additional TestNG test permissions
+  - JDK-8266881: Enable debug log for SSLEngineExplorerMatchedSNI.java
+  - JDK-8268457: XML Transformer outputs Unicode supplementary character incorrectly to HTML
+  - JDK-8285756: clean up use of bad arguments for `@clean` in langtools tests
+  - JDK-8309841: Jarsigner should print a warning if an entry is removed
+  - JDK-8316193: jdk/jfr/event/oldobject/TestListenerLeak.java java.lang.Exception: Could not find leak
+  - JDK-8326110: [8u] The Marlin tests should be updated after JDK-8241307
+  - JDK-8337494: Clarify JarInputStream behavior
+  - JDK-8337692: Better TLS connection support
+  - JDK-8338430: Improve compiler transformations
+  - JDK-8339560: Unaddressed comments during code review of JDK-8337664
+  - JDK-8339637: (tz) Update Timezone Data to 2024b
+  - JDK-8339644: Improve parsing of Day/Month in tzdata rules
+  - JDK-8339810: Clean up the code in sun.tools.jar.Main to properly close resources and use ZipFile during extract
+  - JDK-8340552: Harden TzdbZoneRulesCompiler against missing zone names
+  - JDK-8340660: [8u] Test com/sun/jdi/PrivateTransportTest.sh fails on MacOS
+  - JDK-8342562: Enhance Deflater operations
+  - JDK-8343007: Enhance Buffered Image handling
+  - JDK-8345504: Bump update version of OpenJDK: 8u452
+  - JDK-8346140: [8u] tools/jar/ExtractFilesTest.java and tools/jar/MultipleManifestTest.java fails with jtreg5.1
+  - JDK-8346587: Distrust TLS server certificates anchored by Camerfirma Root CAs
+  - JDK-8347847: Enhance jar file support
+  - JDK-8347965: (tz) Update Timezone Data to 2025a
+  - JDK-8348211: [8u] sun/management/jmxremote/startstop/JMXStartStopTest.java fails after backport of JDK-8066708
+  - JDK-8349166: Bad indentation in backport of JDK-8250825
+  - JDK-8350816: [8u] Update TzdbZoneRulesCompiler to ignore HST/EST/MST links
+  - JDK-8352097: (tz) zone.tab update missed in 2025a backport
+  - JDK-8353433: XCG currency code not recognized in JDK 8u
+
+Notes on individual issues:
+===========================
+
+security-libs/java.security:
+
+JDK-8309841: Jarsigner should print a warning if an entry is removed
+====================================================================
+In previous OpenJDK releases, the jarsigner tool did not detect the
+case where a file was removed from a signed JAR file but its signature
+was still present. With this release, `jarsigner -verify` checks that
+every signature has a matching file entry and prints a warning if this
+is not the case. The `-verbose` option can also be added to the
+command to see the names of the mismatched entries.
+
+security-libs/javax.net.ssl:
+
+JDK-8346587: Distrust TLS server certificates anchored by Camerfirma Root CAs
+=============================================================================
+In accordance with similar plans recently announced by Google,
+Mozilla, Apple and Microsoft, the JDK will not trust Transport Layer
+Security (TLS) certificates issued after the 15th of April 2025 which
+are anchored by Camerfirma root certificates.
+
+Certificates issued on or before April 15th, 2025 will continue to
+be trusted until they expire.
+
+If a server's certificate chain is anchored by an affected
+certificate, attempts to negotiate a TLS session will fail with an
+Exception that indicates the trust anchor is not trusted. For example,
+
+"TLS server certificate issued after 2025-04-15 and anchored by a
+distrusted legacy Camerfirma root CA: CN=Chambers of Commerce Root -
+2008, O=AC Camerfirma S.A., SERIALNUMBER=A82743287, L=Madrid (see
+current address at www.camerfirma.com/address), C=EU"
+
+To check whether a certificate in a JDK keystore is affected by this
+change, you can the `keytool` utility:
+
+keytool -v -list -alias <your_server_alias> -keystore <your_keystore_filename>
+
+If any of the certificates in the chain are affected by this change,
+then you will need to update the certificate or contact the
+organisation responsible for managing the certificate.
+
+These restrictions apply to the following Camerfirma root certificates
+included in the JDK:
+
+Alias name: camerfirmachamberscommerceca [jdk]
+CN=Chambers of Commerce Root
+OU=http://www.chambersign.org
+O=AC Camerfirma SA CIF A82743287
+C=EU
+SHA256: 0C:25:8A:12:A5:67:4A:EF:25:F2:8B:A7:DC:FA:EC:EE:A3:48:E5:41:E6:F5:CC:4E:E6:3B:71:B3:61:60:6A:C3
+
+Alias name: camerfirmachambersca [jdk]
+CN=Chambers of Commerce Root - 2008
+O=AC Camerfirma S.A.
+SERIALNUMBER=A82743287
+L=Madrid (see current address at www.camerfirma.com/address)
+C=EU
+SHA256: 06:3E:4A:FA:C4:91:DF:D3:32:F3:08:9B:85:42:E9:46:17:D8:93:D7:FE:94:4E:10:A7:93:7E:E2:9D:96:93:C0
+
+Alias name: camerfirmachambersignca [jdk]
+CN=Global Chambersign Root - 2008
+O=AC Camerfirma S.A.
+SERIALNUMBER=A82743287
+L=Madrid (see current address at www.camerfirma.com/address)
+C=EU
+SHA256: 13:63:35:43:93:34:A7:69:80:16:A0:D3:24:DE:72:28:4E:07:9D:7B:52:20:BB:8F:BD:74:78:16:EE:BE:BA:CA
+
+Users can, *at their own risk*, remove this restriction by modifying
+the `java.security` configuration file (or override it by using the
+`java.security.properties` system property) so "CAMERFIRMA_TLS" is no
+longer listed in the `jdk.security.caDistrustPolicies` security
+property.
+
+core-libs/java.time:
+
+JDK-8339637: (tz) Update Timezone Data to 2024b
+===============================================
+This OpenJDK release upgrades the in-tree copy of the IANA timezone
+database to 2024b.  This timezone update is primarily concerned with
+improving historical data for Mexico, Monogolia and Portugal. It also
+makes Asia/Choibalsan an alias for Asia/Ulaanbaatar and makes the MET
+timezone the same as CET.
+
+The 2024b update also makes a number of legacy timezone IDs equal to
+geographical names rather than fixed offsets, as follows:
+
+* EST => America/Panama instead of -5:00
+* MST => America/Phoenix instead of -7:00
+* HST => Pacific/Honolulu instead of -10:00
+
+For long term support releases of OpenJDK, this change is overridden
+locally to retain the existing fixed offset mapping.
+
+New in release OpenJDK 8u442 (2025-01-21):
+===========================================
+Live versions of these release notes can be found at:
+  * https://bit.ly/openjdk8u442
+
+* Changes
+  - JDK-8048003: test/compiler/8009761/Test8009761.java failed with: java.lang.RuntimeException: static java.lang.Object Test8009761.m3(boolean,boolean) not compiled
+  - JDK-8058322: Zero name_index item of MethodParameters attribute cause MalformedParameterException.
+  - JDK-8066708: JMXStartStopTest fails to connect to port 38112
+  - JDK-8133287: (fs) java/nio/file/Files/probeContentType/ParallelProbes.java should use othervm mode
+  - JDK-8189687: Swing: Invalid position of candidate pop-up of InputMethod in Hi-DPI on Windows
+  - JDK-8209023: fix 2 compiler tests to avoid JDK-8208690
+  - JDK-8239312: [macOS] javax/swing/JFrame/NSTexturedJFrame/NSTexturedJFrame.java
+  - JDK-8260380: Upgrade to LittleCMS 2.12
+  - JDK-8315731: Open source several Swing Text related tests
+  - JDK-8335428: Enhanced Building of Processes
+  - JDK-8335912, JDK-8337499: Add an operation mode to the jar command when extracting to not overwriting existing files
+  - JDK-8336564: Enhance mask blit functionality redux
+  - JDK-8338402: GHA: some of bundles may not get removed
+  - JDK-8339133: [8u] Profiler crashes at guarantee(is_result_safe || is_in_asgct()): unsafe access to zombie method
+  - JDK-8339180: Enhanced Building of Processes: Follow-on Issue
+  - JDK-8339394: Bump update version of OpenJDK: 8u442
+  - JDK-8339882: Replace ThreadLocalStorage::thread with Thread::current_or_null in jdk8 backport of JDK-8183925
+  - JDK-8340815: Add SECURITY.md file
+  - JDK-8342822: jdk8u432-b06 does not compile on AIX
+  - JDK-8342841: [8u] Separate jdk_security_infra tests from jdk_tier1
+
+Notes on individual issues:
+===========================
+
+core-libs/java.util.jar:
+
+JDK-8335912/JDK-8337499: Add an operation mode to the jar command when extracting to not overwriting existing files
+===================================================================================================================
+In previous OpenJDK releases, when the jar tool extracted files from
+an archive, it would overwrite any existing files with the same name
+in the target directory. With this release, a new option ('-k') may be
+specified so that existing files are not overwritten.
+
+The option may be specified as in the following example:
+
+* jar xkf foo.jar
+
+By default, the old behaviour remains in place and files will be
+overwritten.
+
 New in release OpenJDK 8u432 (2024-10-15):
 ===========================================
 Live versions of these release notes can be found at:

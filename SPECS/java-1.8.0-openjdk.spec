@@ -3,6 +3,101 @@
 # it and then adjust portablerelease and portablesuffix
 # to match the new portable.
 
+# New Version-String scheme-style defines
+%global majorver 8
+# Define version of OpenJDK 8 used
+%global project openjdk
+%global repo shenandoah-jdk8u
+%global openjdk_revision 8u514-b01
+%global shenandoah_revision shenandoah%{openjdk_revision}
+# e.g. aarch64-shenandoah-jdk8u212-b04-shenandoah-merge-2019-04-30 -> aarch64-shenandoah-jdk8u212-b04
+%global version_tag     %(VERSION=%{shenandoah_revision}; echo ${VERSION%%-shenandoah-merge*})
+# eg # jdk8u60-b27 -> jdk8u60 or # aarch64-jdk8u60-b27 -> aarch64-jdk8u60  (dont forget spec escape % by %%)
+%global whole_update    %(VERSION=%{version_tag}; echo ${VERSION%%-*})
+# eg  jdk8u60 -> 60 or aarch64-jdk8u60 -> 60
+%global updatever       %(VERSION=%{whole_update}; echo ${VERSION##*u})
+# eg jdk8u60-b27 -> b27
+%global buildver        %(VERSION=%{version_tag}; echo ${VERSION##*-})
+%global portablerelease 1
+%global rpmrelease 2
+
+# Define IcedTea version used for SystemTap tapsets and desktop files
+%global icedteaver      3.15.0
+# Define current Git revision for the FIPS support patches
+%global fipsver 6d1aade0648
+# Define current Git revision for the cacerts patch
+%global cacertsver 8139f2361c2
+%global javaver         1.%{majorver}.0
+
+# Standard JPackage naming and versioning defines
+%global origin          openjdk
+%global origin_nice     OpenJDK
+%global top_level_dir_name   %{shenandoah_revision}
+
+# Define milestone (EA for pre-releases, GA ("fcs") for releases)
+# Release will be (where N is usually a number starting at 1):
+# - 0.N.ea<dist> for EA releases,
+# - N<dist> for GA releases
+%global is_ga           1
+%if %{is_ga}
+%global milestone          fcs
+%global milestone_version  %{nil}
+%global extraver %{nil}
+%global eaprefix %{nil}
+%else
+%global milestone          ea
+%global milestone_version  "-ea"
+%global extraver .%{milestone}
+%global eaprefix 0.
+%endif
+
+%global compatiblename  java-%{javaver}-%{origin}
+
+Name:    %{compatiblename}
+Version: %{javaver}.%{updatever}.%{buildver}
+Release: %{?eaprefix}%{portablerelease}.%{rpmrelease}%{?extraver}%{?dist}
+
+%global fullversion     %{compatiblename}-%{version}-%{release}
+
+# java-1.5.0-ibm from jpackage.org set Epoch to 1 for unknown reasons
+# and this change was brought into RHEL-4. java-1.5.0-ibm packages
+# also included the epoch in their virtual provides. This created a
+# situation where in-the-wild java-1.5.0-ibm packages provided "java =
+# 1:1.5.0". In RPM terms, "1.6.0 < 1:1.5.0" since 1.6.0 is
+# interpreted as 0:1.6.0. So the "java >= 1.6.0" requirement would be
+# satisfied by the 1:1.5.0 packages. Thus we need to set the epoch in
+# JDK package >= 1.6.0 to 1, and packages referring to JDK virtual
+# provides >= 1.6.0 must specify the epoch, "java >= 1:1.6.0".
+
+Epoch:   1
+Summary: %{origin_nice} %{majorver} Runtime Environment
+
+# HotSpot code is licensed under GPLv2
+# JDK library code is licensed under GPLv2 with the Classpath exception
+# The Apache license is used in code taken from Apache projects (primarily JAXP & JAXWS)
+# DOM levels 2 & 3 and the XML digital signature schemas are licensed under the W3C Software License
+# The JSR166 concurrency code is in the public domain
+# The BSD and MIT licenses are used for a number of third-party libraries (see THIRD_PARTY_README)
+# The OpenJDK source tree includes the JPEG library (IJG), zlib & libpng (zlib), giflib and LCMS (MIT)
+# The test code includes copies of NSS under the Mozilla Public License v2.0
+# The PCSClite headers are under a BSD with advertising license
+# The elliptic curve cryptography (ECC) source code is licensed under the LGPLv2.1 or any later version
+License:  ASL 1.1 and ASL 2.0 and BSD and BSD with advertising and GPL+ and GPLv2 and GPLv2 with exceptions and IJG and LGPLv2+ and MIT and MPLv2.0 and Public Domain and W3C and zlib
+URL:      http://openjdk.java.net/
+
+# Settings used by the portable build
+# Release field for the portable build
+# The rpmrelease field is always zero for portables
+%global prelease %{?eaprefix}%{portablerelease}.0%{?extraver}
+# Portable suffix differs between RHEL and CentOS
+%if 0%{?centos} == 0
+%global portablerhel 8
+%else
+%global portablerhel 9
+%endif
+%global portablebuilddir /builddir/build/BUILD
+%global portablesuffix %(echo "%{?dist}" | sed "s/^\\.//")
+
 # RPM conditionals so as to be able to dynamically produce
 # slowdebug/release builds. See:
 # http://rpm.org/user_doc/conditional_builds.html
@@ -45,10 +140,12 @@
 %global system_libs 1
 %global link_type system
 %global jpeg_lib |libjavajpeg[.]so.*
+%global freetype_lib %{nil}
 %else
 %global system_libs 0
 %global link_type bundled
 %global jpeg_lib |libjpeg[.]so.*
+%global freetype_lib |libfreetype[.]so.*
 %endif
 
 # The -g flag says to use strip -g instead of full strip on DSOs or EXEs.
@@ -99,7 +196,7 @@
 #    rpm -ql --noghost java-11-openjdk-headless-11.0.1.13-8.fc29.x86_64.rpm  | grep bin
 # == rpm -ql           java-11-openjdk-headless-slowdebug-11.0.1.13-8.fc29.x86_64.rpm  | grep bin
 # != rpm -ql           java-11-openjdk-headless-11.0.1.13-8.fc29.x86_64.rpm  | grep bin
-# similarly for other %%{_jvmdir}/{jre,java} and %%{_javadocdir}/{java,java-zip}
+# similarly for other <_jvmdir>/{jre,java} and <_javadocdir>/{java,java-zip}
 %define is_release_build() %( if [ "%{?1}" == "%{debug_suffix_unquoted}" -o "%{?1}" == "%{fastdebug_suffix_unquoted}" ]; then echo "0" ; else echo "1"; fi )
 
 # Indicates whether this is the default JDK on this version of RHEL
@@ -109,6 +206,9 @@
 # we need to distinguish between big and little endian PPC64
 %global ppc64le         ppc64le
 %global ppc64be         ppc64 ppc64p7
+
+# Define the architectures on which we build
+ExclusiveArch: %{aarch64} %{ix86} %{ppc64le} s390x x86_64
 # Set of architectures which support multiple ABIs
 %global multilib_arches %{power64} sparc64 x86_64
 # Set of architectures for which we build slowdebug builds
@@ -136,10 +236,14 @@
 # Set of architectures where we verify backtraces with gdb
 %global gdb_arches %{jit_arches} %{zero_arches}
 # Set of architectures for which we have a portable build
-%global portable_build_arches %{aarch64} %{ix86} %{power64} x86_64
+%global portable_build_arches %{aarch64} %{ix86} %{power64} x86_64 %{zero_arches}
 # Architecture on which we run Java only tests
+%if 0%{?centos} == 0
 # Temporarily include zero_arches until we can use a portable Zero build
 %global jdk_test_arch x86_64 %{zero_arches}
+%else
+%global jdk_test_arch x86_64
+%endif
 
 # By default, we build a debug build during main build on JIT architectures
 %if %{with slowdebug}
@@ -295,32 +399,11 @@
 %global stapinstall %{nil}
 %endif
 
-
-
 %ifarch %{systemtap_arches}
 %global with_systemtap 1
 %else
 %global with_systemtap 0
 %endif
-
-# New Version-String scheme-style defines
-%global majorver 8
-# Define version of OpenJDK 8 used
-%global project openjdk
-%global repo shenandoah-jdk8u
-%global openjdk_revision 8u432-b06
-%global shenandoah_revision shenandoah%{openjdk_revision}
-# Define IcedTea version used for SystemTap tapsets and desktop files
-%global icedteaver      3.15.0
-# Define current Git revision for the FIPS support patches
-%global fipsver 6d1aade0648
-# Define current Git revision for the cacerts patch
-%global cacertsver 8139f2361c2
-
-# Standard JPackage naming and versioning defines
-%global origin          openjdk
-%global origin_nice     OpenJDK
-%global top_level_dir_name   %{shenandoah_revision}
 
 # Settings for local security configuration
 %global security_file %{top_level_dir_name}/jdk/src/share/lib/security/java.security-%{_target_os}
@@ -346,38 +429,6 @@
 %endif
 %endif
 
-# e.g. aarch64-shenandoah-jdk8u212-b04-shenandoah-merge-2019-04-30 -> aarch64-shenandoah-jdk8u212-b04
-%global version_tag     %(VERSION=%{shenandoah_revision}; echo ${VERSION%%-shenandoah-merge*})
-# eg # jdk8u60-b27 -> jdk8u60 or # aarch64-jdk8u60-b27 -> aarch64-jdk8u60  (dont forget spec escape % by %%)
-%global whole_update    %(VERSION=%{version_tag}; echo ${VERSION%%-*})
-# eg  jdk8u60 -> 60 or aarch64-jdk8u60 -> 60
-%global updatever       %(VERSION=%{whole_update}; echo ${VERSION##*u})
-# eg jdk8u60-b27 -> b27
-%global buildver        %(VERSION=%{version_tag}; echo ${VERSION##*-})
-# rpmrelease numbering must start at 2 to be later than the 9.2 RPM
-%global rpmrelease      2
-# Settings used by the portable build
-%global portablerelease 1
-%global portablesuffix el9_2.92ciq_lts
-%global portabledir 92ciq_lts
-%global portablebuilddir /builddir/build/BUILD
-
-# Define milestone (EA for pre-releases, GA ("fcs") for releases)
-# Release will be (where N is usually a number starting at 1):
-# - 0.N%%{?extraver}%%{?dist} for EA releases,
-# - N%%{?extraver}{?dist} for GA releases
-%global is_ga           1
-%if %{is_ga}
-%global milestone          fcs
-%global milestone_version  %{nil}
-%global extraver %{nil}
-%global eaprefix %{nil}
-%else
-%global milestone          ea
-%global milestone_version  "-ea"
-%global extraver .%{milestone}
-%global eaprefix 0.
-%endif
 # priority must be 7 digits in total; up to openjdk 1.8
 %if %is_system_jdk
 %global priority        1800%{updatever}
@@ -386,11 +437,6 @@
 %global priority        0000001
 %endif
 
-%global javaver         1.%{majorver}.0
-
-# parametrized macros are order-sensitive
-%global compatiblename  %{name}
-%global fullversion     %{compatiblename}-%{version}-%{release}
 # images directories from upstream build
 %global jdkimage       j2sdk-image
 # output dir stub
@@ -405,16 +451,15 @@
 # fix for https://bugzilla.redhat.com/show_bug.cgi?id=1111349
 #         https://bugzilla.redhat.com/show_bug.cgi?id=1590796#c14
 #         https://bugzilla.redhat.com/show_bug.cgi?id=1655938
-%global _privatelibs libattach[.]so.*|libawt_headless[.]so.*|libawt[.]so.*|libawt_xawt[.]so.*|libdt_socket[.]so.*|libfontmanager[.]so.*|libhprof[.]so.*|libinstrument[.]so.*|libj2gss[.]so.*|libj2pcsc[.]so.*|libj2pkcs11[.]so.*|libjaas_unix[.]so.*|libjava_crw_demo[.]so.*|libjdwp[.]so.*|libjli[.]so.*|libjsdt[.]so.*|libjsoundalsa[.]so.*|libjsound[.]so.*|liblcms[.]so.*|libmanagement[.]so.*|libmlib_image[.]so.*|libnet[.]so.*|libnio[.]so.*|libnpt[.]so.*|libsaproc[.]so.*|libsctp[.]so.*|libsplashscreen[.]so.*|libsunec[.]so.*|libsystemconf[.]so.*|libunpack[.]so.*|libzip[.]so.*|lib[.]so\\(SUNWprivate_.*%{jpeg_lib}
+%global _privatelibs libattach[.]so.*|libawt_headless[.]so.*|libawt[.]so.*|libawt_xawt[.]so.*|libdt_socket[.]so.*|libffi[.]so.*|libfontmanager[.]so.*%{freetype_lib}|libhprof[.]so.*|libinstrument[.]so.*|libj2gss[.]so.*|libj2pcsc[.]so.*|libj2pkcs11[.]so.*|libjaas_unix[.]so.*|libjava_crw_demo[.]so.*|libjdwp[.]so.*|libjli[.]so.*|libjsdt[.]so.*|libjsoundalsa[.]so.*|libjsound[.]so.*|liblcms[.]so.*|libmanagement[.]so.*|libmlib_image[.]so.*|libnet[.]so.*|libnio[.]so.*|libnpt[.]so.*|libsaproc[.]so.*|libsctp[.]so.*|libsplashscreen[.]so.*|libsunec[.]so.*|libsystemconf[.]so.*|libunpack[.]so.*|libzip[.]so.*|lib[.]so\\(SUNWprivate_.*%{jpeg_lib}
 %global _publiclibs libjawt[.]so.*|libjava[.]so.*|libjvm[.]so.*|libverify[.]so.*|libjsig[.]so.*
 %if %is_system_jdk
 %global __provides_exclude ^(%{_privatelibs})$
 %global __requires_exclude ^(%{_privatelibs})$
-# Never generate lib-style provides/requires for slowdebug packages
-%global __provides_exclude_from ^.*/%{uniquesuffix -- %{debug_suffix_unquoted}}/.*$
-%global __requires_exclude_from ^.*/%{uniquesuffix -- %{debug_suffix_unquoted}}/.*$
-%global __provides_exclude_from ^.*/%{uniquesuffix -- %{fastdebug_suffix_unquoted}}/.*$
-%global __requires_exclude_from ^.*/%{uniquesuffix -- %{fastdebug_suffix_unquoted}}/.*$
+# Never generate lib-style provides/requires for any debug packages
+%global exclude_from_regexp ^.*/%{uniquesuffix -- %{debug_suffix_unquoted}}/.*$|^.*/%{uniquesuffix -- %{fastdebug_suffix_unquoted}}/.*$
+%global __provides_exclude_from %{exclude_from_regexp}
+%global __requires_exclude_from %{exclude_from_regexp}
 %else
 # Don't generate provides/requires for JDK provided shared libraries at all.
 %global __provides_exclude ^(%{_privatelibs}|%{_publiclibs})$
@@ -436,7 +481,7 @@
 %global rpm_state_dir %{_localstatedir}/lib/rpm-state/
 
 # For flatpack builds hard-code /usr/sbin/alternatives,
-# otherwise use %%{_sbindir} relative path.
+# otherwise use <_sbindir> relative path.
 %if 0%{?flatpak}
 %global alternatives_requires /usr/sbin/alternatives
 %else
@@ -460,7 +505,7 @@
 %global tapsetdir %{tapsetdirttapset}/%{stapinstall}
 %endif
 
-# not-duplicated scriptlets for normal/debug packages
+# non-duplicated scriptlets for normal/debug packages
 %global update_desktop_icons /usr/bin/gtk-update-icon-cache %{_datadir}/icons/hicolor &>/dev/null || :
 
 %define save_alternatives() %{expand:
@@ -842,6 +887,7 @@ exit 0
 %license %{_jvmdir}/%{jredir -- %{?1}}/ASSEMBLY_EXCEPTION
 %license %{_jvmdir}/%{jredir -- %{?1}}/LICENSE
 %license %{_jvmdir}/%{jredir -- %{?1}}/THIRD_PARTY_README
+%dir %{_defaultdocdir}/%{uniquejavadocdir -- %{?1}}
 %doc %{_defaultdocdir}/%{uniquejavadocdir -- %{?1}}/NEWS
 %doc %{_defaultdocdir}/%{uniquejavadocdir -- %{?1}}/README.md
 %doc %{_defaultdocdir}/%{uniquejavadocdir -- %{?1}}/java-1.%{majorver}.0-openjdk-portable.specfile
@@ -923,7 +969,13 @@ exit 0
 %{_jvmdir}/%{jredir -- %{?1}}/lib/%{archinstall}/libawt.so
 %{_jvmdir}/%{jredir -- %{?1}}/lib/%{archinstall}/libawt_headless.so
 %{_jvmdir}/%{jredir -- %{?1}}/lib/%{archinstall}/libdt_socket.so
+%ifarch %{zero_arches}
+%if 0%{?rhel} != %{portablerhel}
+%{_jvmdir}/%{jredir -- %{?1}}/lib/%{archinstall}/libffi.so.*
+%endif
+%endif
 %{_jvmdir}/%{jredir -- %{?1}}/lib/%{archinstall}/libfontmanager.so
+%{_jvmdir}/%{jredir -- %{?1}}/lib/%{archinstall}/libfreetype.so
 %{_jvmdir}/%{jredir -- %{?1}}/lib/%{archinstall}/libhprof.so
 %{_jvmdir}/%{jredir -- %{?1}}/lib/%{archinstall}/libinstrument.so
 %{_jvmdir}/%{jredir -- %{?1}}/lib/%{archinstall}/libj2gss.so
@@ -1084,7 +1136,15 @@ exit 0
 %{_jvmdir}/%{sdkdir -- %{?1}}/bin/wsimport
 %{_jvmdir}/%{sdkdir -- %{?1}}/bin/xjc
 %{_jvmdir}/%{sdkdir -- %{?1}}/include/*
-%{_jvmdir}/%{sdkdir -- %{?1}}/lib/%{archinstall}
+%dir %{_jvmdir}/%{sdkdir -- %{?1}}/lib/%{archinstall}
+%dir %{_jvmdir}/%{sdkdir -- %{?1}}/lib/%{archinstall}/jli
+%ifarch %{zero_arches}
+%if 0%{?rhel} != %{portablerhel}
+%{_jvmdir}/%{sdkdir -- %{?1}}/lib/%{archinstall}/libffi.so.*
+%endif
+%endif
+%{_jvmdir}/%{sdkdir -- %{?1}}/lib/%{archinstall}/libjawt.so
+%{_jvmdir}/%{sdkdir -- %{?1}}/lib/%{archinstall}/jli/libjli.so
 %{_jvmdir}/%{sdkdir -- %{?1}}/lib/ct.sym
 %if %{with_systemtap}
 %{_jvmdir}/%{sdkdir -- %{?1}}/tapset
@@ -1209,8 +1269,9 @@ exit 0
 
 %define files_javadoc_zip() %{expand:
 %defattr(-,root,root,-)
+%dir %{_javadocdir}/%{uniquejavadocdir -- %{?1}}
 %doc %{_javadocdir}/%{uniquejavadocdir -- %{?1}}.zip
-#javadoc is in jdk8 noarch, so also licnese file must be treated like it
+#javadoc is in jdk8 noarch, so also license file must be treated like it
 %ifarch %{portable_build_arches}
 %license %{installoutputdir -- %{?1}}/jre/LICENSE
 %else
@@ -1257,8 +1318,8 @@ Provides: jre%{?1} = %{epoch}:%{version}-%{release}
 Requires: ca-certificates
 # Require javapackages-filesystem for ownership of /usr/lib/jvm/ and macros
 Requires: javapackages-filesystem
-# 2024a required as of JDK-8325150
-Requires: tzdata-java >= 2024a
+# 2026f required as of JDK-8396048
+Requires: tzdata-java >= 2026f
 # for support of kernel stream control
 # libsctp.so.1 is being `dlopen`ed on demand
 Requires: lksctp-tools%{?_isa}
@@ -1299,7 +1360,7 @@ Provides: java-headless%{?1} = %{epoch}:%{version}-%{release}
 
 %define java_devel_rpo() %{expand:
 # Requires base package
-Requires: %{name}%{?1}%{?_isa} = %{epoch}:%{version}-%{release}
+Requires:         %{name}%{?1}%{?_isa} = %{epoch}:%{version}-%{release}
 OrderWithRequires: %{name}-headless%{?1}%{?_isa} = %{epoch}:%{version}-%{release}
 # Post requires alternatives to install tool alternatives
 Requires(post):   %{alternatives_requires}
@@ -1358,49 +1419,17 @@ Provides: java-%{origin}-src%{?1} = %{epoch}:%{version}-%{release}
 %endif
 }
 
-
 # Prevent brp-java-repack-jars from being run
 %global __jar_repack 0
-
-Name: java-%{javaver}-%{origin}
-Version: %{javaver}.%{updatever}.%{buildver}
-Release: %{?eaprefix}%{rpmrelease}%{?extraver}%{?dist}
-# Equivalent for the portable build
-%global prelease %{?eaprefix}%{portablerelease}%{?extraver}
-# java-1.5.0-ibm from jpackage.org set Epoch to 1 for unknown reasons
-# and this change was brought into RHEL-4. java-1.5.0-ibm packages
-# also included the epoch in their virtual provides. This created a
-# situation where in-the-wild java-1.5.0-ibm packages provided "java =
-# 1:1.5.0". In RPM terms, "1.6.0 < 1:1.5.0" since 1.6.0 is
-# interpreted as 0:1.6.0. So the "java >= 1.6.0" requirement would be
-# satisfied by the 1:1.5.0 packages. Thus we need to set the epoch in
-# JDK package >= 1.6.0 to 1, and packages referring to JDK virtual
-# provides >= 1.6.0 must specify the epoch, "java >= 1:1.6.0".
-
-Epoch: 1
-Summary: %{origin_nice} %{majorver} Runtime Environment
-
-# HotSpot code is licensed under GPLv2
-# JDK library code is licensed under GPLv2 with the Classpath exception
-# The Apache license is used in code taken from Apache projects (primarily JAXP & JAXWS)
-# DOM levels 2 & 3 and the XML digital signature schemas are licensed under the W3C Software License
-# The JSR166 concurrency code is in the public domain
-# The BSD and MIT licenses are used for a number of third-party libraries (see THIRD_PARTY_README)
-# The OpenJDK source tree includes the JPEG library (IJG), zlib & libpng (zlib), giflib and LCMS (MIT)
-# The test code includes copies of NSS under the Mozilla Public License v2.0
-# The PCSClite headers are under a BSD with advertising license
-# The elliptic curve cryptography (ECC) source code is licensed under the LGPLv2.1 or any later version
-License: ASL 1.1 and ASL 2.0 and BSD and BSD with advertising and GPL+ and GPLv2 and GPLv2 with exceptions and IJG and LGPLv2+ and MIT and MPLv2.0 and Public Domain and W3C and zlib
-URL: http://openjdk.java.net/
 
 # Shenandoah HotSpot
 # openjdk/shenandoah-jdk8u contains an integration forest of
 # OpenJDK 8u and the Shenandoah garbage collector
 # To regenerate, use:
-# VERSION=%%{shenandoah_revision}
+# VERSION=<shenandoah_revision>
 # FILE_NAME_ROOT=${VERSION}
 # REPO_ROOT=<path to checked-out repository> generate_source_tarball.sh
-# where the source is obtained from http://github.com/%%{project}/%%{repo}
+# where the source is obtained from http://github.com/<project>/<repo>
 Source0: %{shenandoah_revision}.tar.xz
 
 # Use 'icedtea_sync.sh' to update the following
@@ -1436,24 +1465,27 @@ Source17: nss.fips.cfg.in
 # Ensure translations are available for new timezones
 Source18: TestTranslations.java
 
+# Ensure cacerts has no compromised certificates
+Source19: CheckCerts.java
+
 # New versions of config files with aarch64 support. This is not upstream yet.
 Source100: config.guess
 Source101: config.sub
 
 # Include portable spec and instructions on how to rebuild
-Source19: README.md
-Source20: java-1.%{majorver}.0-openjdk-portable.specfile
-Source21: NEWS
+Source200: README.md
+Source201: java-1.%{majorver}.0-openjdk-portable.specfile
+Source202: NEWS
 
 # Repack export policy JARs with reproducible timestamps
-Source22: repack_reproducible_policies.sh
+Source203: repack_reproducible_policies.sh
 
 # Setup variables to reference correct sources
-%global releasezip %{_jvmdir}/%{name}-portable-%{version}-%{prelease}.portable.unstripped.jdk.%{portabledir}.%{_arch}.tar.xz
-%global docszip %{_jvmdir}/%{name}-portable-%{version}-%{prelease}.portable.docs.%{portabledir}.%{_arch}.tar.xz
-%global misczip %{_jvmdir}/%{name}-portable-%{version}-%{prelease}.portable.misc.%{portabledir}.%{_arch}.tar.xz
-%global slowdebugzip %{_jvmdir}/%{name}-portable-%{version}-%{prelease}.portable.slowdebug.jdk.%{portabledir}.%{_arch}.tar.xz
-%global fastdebugzip %{_jvmdir}/%{name}-portable-%{version}-%{prelease}.portable.fastdebug.jdk.%{portabledir}.%{_arch}.tar.xz
+%global releasezip %{_jvmdir}/%{name}-%{version}-%{prelease}.portable.unstripped.jdk.%{_arch}.tar.xz
+%global docszip %{_jvmdir}/%{name}-%{version}-%{prelease}.portable.docs.%{_arch}.tar.xz
+%global misczip %{_jvmdir}/%{name}-%{version}-%{prelease}.portable.misc.%{_arch}.tar.xz
+%global slowdebugzip %{_jvmdir}/%{name}-%{version}-%{prelease}.portable.slowdebug.jdk.%{_arch}.tar.xz
+%global fastdebugzip %{_jvmdir}/%{name}-%{version}-%{prelease}.portable.fastdebug.jdk.%{_arch}.tar.xz
 
 ############################################
 #
@@ -1466,17 +1498,19 @@ Source22: repack_reproducible_policies.sh
 
 # Accessibility patches
 # Ignore AWTError when assistive technologies are loaded
-Patch1: rh1648242-accessible_toolkit_crash_do_not_break_jvm.patch
+Patch1:   rh1648242-accessible_toolkit_crash_do_not_break_jvm.patch
 # Turn on AssumeMP by default on RHEL systems
 Patch534: rh1648246-always_instruct_vm_to_assume_multiple_processors_are_available.patch
 # RH1648249: Add PKCS11 provider to java.security
 Patch1000: rh1648249-add_commented_out_nss_cfg_provider_to_java_security.patch
 # RH1582504: Use RSA as default for keytool, as DSA is disabled in all crypto policies except LEGACY
 Patch1003: rh1582504-rsa_default_for_keytool.patch
+# RH1750419: Enable build of speculative store bypass hardened alt-java (CVE-2018-3639)
+Patch600: rh1750419-redhat_alt_java.patch
 
 # Crypto policy and FIPS support patches
 # Patch is generated from the fips tree at https://github.com/rh-openjdk/jdk8u/tree/fips
-# as follows: git diff %%{openjdk_revision} common jdk > fips-8u-$(git show -s --format=%h HEAD).patch
+# as follows: git diff <openjdk_revision> common jdk > fips-8u-$(git show -s --format=%h HEAD).patch
 # Diff is limited to src and make subdirectories to exclude .github changes
 # Fixes currently included:
 # PR3183, RH1340845: Support Fedora/RHEL8 system crypto policy
@@ -1520,8 +1554,8 @@ Patch528: pr3083-rh1346460-for_ssl_debug_return_null_instead_of_exception_when_t
 Patch539: pr2888-rh2055274-support_system_cacerts-%{cacertsver}.patch
 # RH1684077, JDK-8009550: Depend on pcsc-lite-libs instead of pcsc-lite-devel as this is only in optional repo
 Patch541: rh1684077-openjdk_should_depend_on_pcsc-lite-libs_instead_of_pcsc-lite-devel.patch
-# RH1750419: Enable build of speculative store bypass hardened alt-java (CVE-2018-3639)
-Patch600: rh1750419-redhat_alt_java.patch
+# JDK-8385876: [8u] hotspot/src/share/vm/code/compiledIC.cpp:406:30: error: 'this' pointer is null
+Patch542: jdk8385876-zero_this_pointer_is_null.patch
 
 #############################################
 #
@@ -1566,14 +1600,13 @@ Patch203: jdk8042159-allow_using_system_installed_lcms2-root.patch
 Patch204: jdk8042159-allow_using_system_installed_lcms2-jdk.patch
 # JDK-8257794: Zero: assert(istate->_stack_limit == istate->_thread->last_Java_sp() + 1) failed: wrong on Linux/x86_32
 Patch581: jdk8257794-remove_broken_assert.patch
-# JDK-8186464, RH1433262: ZipFile cannot read some InfoZip ZIP64 zip files
-Patch12: jdk8186464-rh1433262-zip64_failure.patch
-# JDK-8328999, RH2251025 - Update GIFlib to 5.2.2 (PR#571)
-Patch13: jdk8328999-update_giflib_5.2.2.patch
+# JDK-8141590 - Cannot build Zero with devkit
+Patch14: jdk8141590-bundle_libffi.patch
+Patch15: jdk8141590-bundle_libffi-followup.patch
 
 #############################################
 #
-# Patches appearing in 8u382
+# Patches appearing in 8u472
 #
 # This section includes patches which are present
 # in the listed OpenJDK 8u release and should be
@@ -1625,7 +1658,8 @@ BuildRequires: desktop-file-utils
 # elfutils only are OK for build without AOT
 BuildRequires: elfutils-devel
 BuildRequires: fontconfig-devel
-BuildRequires: freetype-devel
+# Earlier versions have a bug in tree vectorization on PPC
+BuildRequires: gcc >= 4.8.3-8
 BuildRequires: gcc-c++
 BuildRequires: gdb
 BuildRequires: libxslt
@@ -1668,8 +1702,8 @@ BuildRequires: java-%{buildjdkver}-openjdk-devel >= 1.7.0.151-2.6.11.3
 BuildRequires: libffi
 BuildRequires: libffi-devel
 %endif
-# 2024a required as of JDK-8325150
-BuildRequires: tzdata-java >= 2024a
+# 2026f required as of JDK-8396048
+BuildRequires: tzdata-java >= 2026f
 # Earlier versions have a bug in tree vectorization on PPC
 BuildRequires: gcc >= 4.8.3-8
 
@@ -1678,22 +1712,25 @@ BuildRequires: systemtap-sdt-devel
 %endif
 
 %if %{system_libs}
+BuildRequires: freetype-devel
 BuildRequires: giflib-devel
 BuildRequires: lcms2-devel
 BuildRequires: libjpeg-devel
 BuildRequires: libpng-devel
 BuildRequires: zlib-devel
 %else
+# Version in jdk/src/share/native/sun/awt/libfreetype/include/freetype/freetype.h
+Provides: bundled(freetype) = 2.15.0
 # Version in jdk/src/share/native/sun/awt/giflib/gif_lib.h
-Provides: bundled(giflib) = 5.2.2
+Provides: bundled(giflib) = 6.1.3
 # Version in jdk/src/share/native/sun/java2d/cmm/lcms/lcms2.h
-Provides: bundled(lcms2) = 2.11.0
+Provides: bundled(lcms2) = 2.19.1
 # Version in jdk/src/share/native/sun/awt/image/jpeg/jpeglib.h
 Provides: bundled(libjpeg) = 6b
 # Version in jdk/src/share/native/sun/awt/libpng/png.h
-Provides: bundled(libpng) = 1.6.39
+Provides: bundled(libpng) = 1.6.59
 # Version in jdk/src/share/native/java/util/zip/zlib/zlib.h
-Provides: bundled(zlib) = 1.3.1
+Provides: bundled(zlib) = 1.3.2
 %ifnarch %{portable_build_arches}
 # We link statically against libstdc++ to increase portability
 BuildRequires: libstdc++-static
@@ -1728,7 +1765,7 @@ The %{origin_nice} %{majorver} runtime environment.
 %if %{include_fastdebug_build}
 %package fastdebug
 Summary: %{origin_nice} %{majorver} Runtime Environment %{fastdebug_on}
-Group: Development/Languages
+Group:   Development/Languages
 
 %{java_rpo -- %{fastdebug_suffix_unquoted}}
 %description fastdebug
@@ -1760,7 +1797,7 @@ The %{origin_nice} %{majorver} runtime environment without audio and video suppo
 %if %{include_fastdebug_build}
 %package headless-fastdebug
 Summary: %{origin_nice} %{majorver} Runtime Environment %{fastdebug_on}
-Group: Development/Languages
+Group:   Development/Languages
 
 %{java_headless_rpo -- %{fastdebug_suffix_unquoted}}
 
@@ -1793,7 +1830,7 @@ The %{origin_nice} %{majorver} development tools.
 %if %{include_fastdebug_build}
 %package devel-fastdebug
 Summary: %{origin_nice} %{majorver} Development Environment %{fastdebug_on}
-Group: Development/Tools
+Group:   Development/Tools
 
 %{java_devel_rpo -- %{fastdebug_suffix_unquoted}}
 
@@ -1826,7 +1863,7 @@ The %{origin_nice} %{majorver} demos.
 %if %{include_fastdebug_build}
 %package demo-fastdebug
 Summary: %{origin_nice} %{majorver} Demos %{fastdebug_on}
-Group: Development/Languages
+Group:   Development/Languages
 
 %{java_demo_rpo -- %{fastdebug_suffix_unquoted}}
 
@@ -1860,7 +1897,7 @@ The %{compatiblename}-src-slowdebug sub-package contains the complete %{origin_n
 %if %{include_fastdebug_build}
 %package src-fastdebug
 Summary: %{origin_nice} %{majorver} Source Bundle %{for_fastdebug}
-Group: Development/Languages
+Group:   Development/Languages
 
 %{java_src_rpo -- %{fastdebug_suffix_unquoted}}
 
@@ -1935,12 +1972,14 @@ echo "Milestone: %{milestone}"
 export XZ_OPT="-T0"
 %endif
 %setup -q -c -n %{uniquesuffix ""} -T -a 0
+
 # https://bugzilla.redhat.com/show_bug.cgi?id=1189084
 prioritylength=`expr length %{priority}`
 if [ $prioritylength -ne 7 ] ; then
  echo "priority must be 7 digits in total, violated"
  exit 14
 fi
+
 # For old patches
 ln -s %{top_level_dir_name} jdk8
 ln -s %{top_level_dir_name} openjdk
@@ -1953,20 +1992,6 @@ cp %{SOURCE100} %{top_level_dir_name}/common/autoconf/build-aux/
 cp %{SOURCE101} %{top_level_dir_name}/common/autoconf/build-aux/
 
 # OpenJDK patches
-
-# This syntax is deprecated:
-#    %patchN [...]
-# and should be replaced with:
-#    %patch -PN [...]
-# For example:
-#    %patch1001 -p1
-# becomes:
-#    %patch -P1001 -p1
-# The replacement format suggested by recent (circa Fedora 38) RPM
-# deprecation messages:
-#    %patch N [...]
-# is not backward-compatible with prior (circa RHEL-8) versions of
-# rpmbuild.
 
 %if %{system_libs}
 # Remove libraries that are linked
@@ -2004,10 +2029,15 @@ popd
 %patch -P574
 %patch -P581
 %patch -P541
-%patch -P12
 pushd %{top_level_dir_name}
 %patch -P502 -p1
-%patch -P13 -p1
+%patch -P14 -p1
+%patch -P15 -p1
+%patch -P542 -p1
+popd
+
+# Early fixes
+pushd %{top_level_dir_name}
 popd
 
 pushd %{top_level_dir_name}
@@ -2090,6 +2120,10 @@ sed -e "s:@NSS_LIBDIR@:%{NSS_LIBDIR}:g" %{SOURCE17} > nss.fips.cfg
 # Setup security policy
 sed -i -e "s:^security.systemCACerts=.*:security.systemCACerts=%{cacerts_file}:" %{security_file}
 
+(cd %{top_level_dir_name}/common/autoconf
+ bash ./autogen.sh
+)
+
 %build
 
 %ifnarch %{portable_build_arches}
@@ -2098,7 +2132,6 @@ sed -i -e "s:^security.systemCACerts=.*:security.systemCACerts=%{cacerts_file}:"
 export NUM_PROC=%(/usr/bin/getconf _NPROCESSORS_ONLN 2> /dev/null || :)
 export NUM_PROC=${NUM_PROC:-1}
 %if 0%{?_smp_ncpus_max}
-# Honor %%_smp_ncpus_max
 [ ${NUM_PROC} -gt %{?_smp_ncpus_max} ] && export NUM_PROC=%{?_smp_ncpus_max}
 %endif
 
@@ -2318,17 +2351,25 @@ for suffix in %{build_loop} ; do
     # TODO: should verify checksums when using packages from buildroot
     tar -xJf ${jdkzip}
     mv %{name}* ${installdir}
+%ifarch %{zero_arches}
+    # We do not need the local copy of libffi.so if we are building on the same platform as the portable
+%if 0%{?rhel} == %{portablerhel}
+    rm -vf ${installdir}/{,jre/}lib/%{archinstall}/libffi.*
+%endif
+%endif
     # Fix build paths in ELF files so it looks like we built them
-    portablenvr="%{name}-portable-%{version}-%{prelease}.%{portablesuffix}.%{_arch}"
+    portablenvr="%{name}-%{VERSION}-%{prelease}.%{portablesuffix}.%{_arch}"
     for file in $(find ${installdir} -type f) ; do
-        if file ${file} | grep -q 'ELF'; then
-            %{debugedit} -b %{portablebuilddir}/${portablenvr} -d $(pwd) -n ${file}
+        if ! echo ${file} | grep -q 'libffi' ; then
+            if file ${file} | grep -q 'ELF'; then
+                %{debugedit} -b %{portablebuilddir}/${portablenvr} -d $(pwd) -n ${file}
+            fi
         fi
     done
 
   # Set tapset variables to match this build
 %if %{with_systemtap}
-  for file in ${miscdir}/tapset${suffix}/*.in; do
+   for file in ${miscdir}/tapset${suffix}/*.in; do
     OUTPUT_FILE=`echo $file | sed -e "s:\.stp\.in$:-%{version}-%{release}.%{_arch}.stp:g"`
     sed -e "s:@ABS_SERVER_LIBJVM_SO@:%{_jvmdir}/%{sdkdir -- $suffix}/lib/server/libjvm.so:g" $file > ${OUTPUT_FILE}
 # TODO find out which architectures other than i686 have a client vm
@@ -2402,6 +2443,10 @@ export JAVA_HOME=$(pwd)/%{installoutputdir -- $suffix}
 export JAVA_HOME=$(pwd)/%{installoutputdir -- $suffix}/images/%{jdkimage}
 %endif
 
+# Basic version check
+$JAVA_HOME/jre/bin/java -version
+$JAVA_HOME/bin/java -version
+
 # Only test on one architecture (the fastest) for Java only tests
 %ifarch %{jdk_test_arch}
 
@@ -2459,6 +2504,10 @@ nm $JAVA_HOME/bin/%{alt_java_name} | grep set_speculation
 %else
 if ! nm $JAVA_HOME/bin/%{alt_java_name} | grep set_speculation ; then true ; else false; fi
 %endif
+
+# Check cacerts has no compromised certificates
+$JAVA_HOME/bin/javac -d . %{SOURCE19}
+$JAVA_HOME/bin/java $(echo $(basename %{SOURCE19})|sed "s|\.java||")
 
 # Check debug symbols are present and can identify code
 find "$JAVA_HOME" -iname '*.so' -print0 | while read -d $'\0' lib
@@ -2548,12 +2597,7 @@ for suffix in %{build_loop} ; do
   # Install release notes and rebuild instructions
   commondocdir=${RPM_BUILD_ROOT}%{_defaultdocdir}/%{uniquejavadocdir -- $suffix}
   install -d -m 755 ${commondocdir}
-%ifarch %{portable_build_arches}
-  mv ${jdk_image}/NEWS ${commondocdir}
-%else
-  cp -a %{SOURCE21} ${commondocdir}
-%endif
-  cp -a %{SOURCE19} %{SOURCE20} ${commondocdir}
+  cp -a %{SOURCE200} %{SOURCE201} %{SOURCE202} ${commondocdir}
 
   # Install the jdk
 
@@ -2674,7 +2718,7 @@ find $RPM_BUILD_ROOT%{_jvmdir}/%{sdkdir -- $suffix}/demo \
   | sed 's|^|%dir |' \
   >> %{name}-demo.files"$suffix"
 
-bash %{SOURCE22} $RPM_BUILD_ROOT/%{_jvmdir}/%{jredir -- $suffix} %{javaver}
+bash %{SOURCE203} $RPM_BUILD_ROOT/%{_jvmdir}/%{jredir -- $suffix} %{javaver}
 # https://bugzilla.redhat.com/show_bug.cgi?id=1183793
 touch -t 201401010000 $RPM_BUILD_ROOT/%{_jvmdir}/%{jredir -- $suffix}/lib/security/java.security
 
@@ -2703,9 +2747,9 @@ done
 -- see https://bugzilla.redhat.com/show_bug.cgi?id=1290388 for pretrans over pre
 -- if copy-jdk-configs is in transaction, it installs in pretrans to temp
 -- if copy_jdk_configs is in temp, then it means that copy-jdk-configs is in transaction  and so is
--- preferred over one in %%{_libexecdir}. If it is not in transaction, then depends
+-- preferred over one in <_libexecdir>. If it is not in transaction, then depends
 -- whether copy-jdk-configs is installed or not. If so, then configs are copied
--- (copy_jdk_configs from %%{_libexecdir} used) or not copied at all
+-- (copy_jdk_configs from <_libexecdir> used) or not copied at all
 local posix = require "posix"
 
 if (os.getenv("debug") == "true") then
@@ -2916,13 +2960,311 @@ cjc.mainProgram(args)
 %endif
 
 %changelog
-* Mon Oct 21 2024 Jonathan Dieter <jdieter@ciq.com> - 1.8.0.432.b06-2.el9_2
-- Fix build for 9.2 LTS
+* Tue Dec 22 2026 pmp <packager@ciq.com> - 1:1.8.0.514.b01-1.2.el9_2_ciq
+- Roll forward to OpenJDK 1.8.0.514.b01 (jdk8u GA line); align the lane to the Rocky r9 spec lineage
+- Fixes CVE-2025-30749 (VULN-72868), CVE-2026-21945 (VULN-174610), CVE-2026-22016 (VULN-181803),
+  CVE-2026-47057 (VULN-193748), CVE-2026-47058 (VULN-193663), CVE-2026-47063 (VULN-193669)
+- portablesuffix derived from %{?dist} (el9_2_ciq); is_system_jdk stays 0 (java-11 is the lts92 system JDK)
 
-* Wed Oct 16 2024 Release Engineering <releng@rockylinux.org> - 1.8.0.432.b06-2
+* Fri Nov 20 2026 Release Engineering <releng@rockylinux.org> - 1:1.8.0.514.b01-1.2
 - Build for Rocky Linux %{rocky} using our own portable
 
-* Fri Oct 11 2024 Andrew Hughes <gnu.andrew@redhat.com> - 1:1.8.0.432.b06-1
+* Tue Nov 17 2026 Andrew Hughes <gnu_andrew@linux.ibm.com> - 1:1.8.0.514.b01-1.2
+- Bump release for PQC build
+- Related: RHEL-307476
+
+* Thu Nov 12 2026 Andrew Hughes <gnu_andrew@linux.ibm.com> - 1:1.8.0.514.b01-1.1
+- Update to 8u514-b01 (GA).
+- Update release notes for 8u514-b01.
+- Bump freetype version to 2.15.0 following JDK-8394492
+- Bump libpng version to 1.6.59 following JDK-8384495 & JDK-8393195
+- Sync the copy of the portable specfile with the latest update
+
+* Thu Nov 05 2026 Andrew Hughes <gnu_andrew@linux.ibm.com> - 1:1.8.0.512.b09-1.2
+- Bump release for PQC build
+- Related: RHEL-288487
+- Related: RHEL-302058
+- Related: RHEL-302106
+
+* Wed Nov 04 2026 Thomas Fitzsimmons <fitzsim@redhat.com> - 1:1.8.0.512.b09-1.1
+- Add check for compromised eMudhra certificates in cacerts
+- Resolves: RHEL-302058
+
+* Wed Nov 04 2026 Andrew Hughes <gnu_andrew@linux.ibm.com> - 1:1.8.0.512.b09-1.1
+- Update to 8u512-b09 (GA).
+- Update release notes for 8u512-b09.
+- Drop JDK-8186464/RH1433262 patch which is now finally upstream.
+- Sync NEWS file with vanilla branch
+- Require tzdata 2026f due to upstream inclusion of JDK-8388214, JDK-8392377, JDK-8393337 & JDK-8396048
+- Bump giflib version to 6.1.3 following JDK-8384902
+- Renumber sources which only exist in the RPM to avoid collisions with portable
+- Install the NEWS file from the RPM, not the portable
+- Update tagged versions to include 9.9.0-z & 9.10.0.
+- Sync the copy of the portable specfile with the latest update
+- Resolves: RHEL-288487
+- Resolves: RHEL-302106
+
+* Sun Aug 23 2026 Andrew Hughes <gnu.andrew@redhat.com> - 1:1.8.0.504.b01-2.1
+- Sync the copy of the portable specfile with the latest update
+- Related: RHEL-235603
+
+* Wed Aug 12 2026 Andrew Hughes <gnu.andrew@redhat.com> - 1:1.8.0.504.b01-1.2
+- Add CVEs for August 2026 release
+- Bump release for PQC build
+- ** This tarball is embargoed until 2026-08-18 @ 1pm PT. **
+- Related: RHEL-235603
+
+* Mon Aug 10 2026 Andrew Hughes <gnu.andrew@redhat.com> - 1:1.8.0.504.b01-1.1
+- Update to 8u504-b01 (GA).
+- Update release notes for 8u504-b01.
+- Bump FreeType version to 2.14.3 following JDK-8385390
+- Sync the copy of the portable specfile with the latest update
+- ** This tarball is embargoed until 2026-08-18 @ 1pm PT. **
+- Resolves: RHEL-235603
+
+* Mon Jul 27 2026 Andrew Hughes <gnu.andrew@redhat.com> - 1:1.8.0.502.b07-2.1
+- Add CVEs to NEWS file
+- Related: RHEL-188852
+
+* Sat Jul 18 2026 Andrew Hughes <gnu.andrew@redhat.com> - 1:1.8.0.502.b07-1.2
+- Bump release for PQC build
+- Related: RHEL-212095
+- Related: RHEL-188852
+- Related: RHEL-149784
+- Related: RHEL-212316
+- Related: RHEL-212318
+- Related: RHEL-212329
+- Related: RHEL-212330
+- Related: RHEL-212327
+- Related: RHEL-212328
+
+* Fri Jul 17 2026 Andrew Hughes <gnu.andrew@redhat.com> - 1:1.8.0.502.b07-1.1
+- Update to 8u502-b07 (GA).
+- Update release notes for 8u502-b07.
+- Bump lcms2 version to 2.19.1 following JDK-8321489, JDK-8348110, JDK-8375065 & JDK-8383354
+- Bump zlib version to 1.3.2 following JDK-8378631
+- Require tzdata 2026b due to upstream inclusion of JDK-8383175
+- Add attempted patch for JDK-8385876 to fix -Wnonnull build failure with s390x Zero on CentOS 9
+- Remove macro references in comments where possible (%dnl not compatible enough yet)
+- Move version information and core NVR definitions back towards the top of the file
+- Explictly define supported architectures
+- Specify portablerelease and rpmrelease (always 0 for portables) in the Release field
+- Make zone string debug output optional in TestTranslations
+- Change javadoc-zip to just own the top-level directory, not include the entire subtree
+- Update tagged versions to include 9.8.0-z & 9.9.0.
+- Cleanup tagging and gating scripts to appease shellcheck:
+- * scripts/builds/build_vanilla.sh: Use an array to handle the varying arguments to rhpkg.
+- * scripts/builds/check_signatures.sh: Quote variable usage.
+- * scripts/builds/waive_issue.sh: Remove redundant 'test "x"' usage.
+- * scripts/builds/waive_leapp_issue.sh: Likewise.
+- * scripts/builds/waive_rpminspect.sh: Likewise.
+- * scripts/builds/waive_usual_rpminspect.sh: Likewise and add missing WORKING_DIR variable.
+- * scripts/builds/waive_usual_tier0.sh: Remove redundant 'test "x"' usage.
+- Obsolete old RHEL releases (8.2.0-z, 9.0.0-z, 9.7.0-z)
+- Sync the copy of the portable specfile with the latest update
+- Sync portable naming with later JDKs, due to adoption of <compatiblename> by portable
+- Drop <pversion> which is a redundant alias for version now
+- ** This tarball is embargoed until 2026-07-21 @ 1pm PT. **
+- Resolves: RHEL-212095
+- Resolves: RHEL-188852
+- Resolves: RHEL-149784
+- Resolves: RHEL-212316
+- Resolves: RHEL-212318
+- Related: RHEL-212327
+- Resolves: RHEL-212329
+- Resolves: RHEL-212330
+
+* Fri Jul 17 2026 Thomas Fitzsimmons <fitzsim@redhat.com> - 1:1.8.0.502.b07-1.1
+- Make headless own /usr/share/doc/java-1.8.0-openjdk
+- Make javadoc-zip own /usr/share/javadoc/java-1.8.0-openjdk
+- Do not overwrite slowdebug __provides_exclude_from and __requires_exclude_from regexps
+- Resolves: RHEL-212327
+- Resolves: RHEL-212328
+
+* Mon Apr 20 2026 Andrew Hughes <gnu.andrew@redhat.com> - 1:1.8.0.492.b09-2
+- Bump release for PQC build
+- Related: RHEL-169446
+
+* Fri Apr 17 2026 Andrew Hughes <gnu.andrew@redhat.com> - 1:1.8.0.492.b09-1
+- Update to 8u492-b09 (GA)
+- Update release notes for 8u492-b09.
+- Add missing CVEs for 8u482.
+- Regenerate JDK-8199936/PR3533 patch following JDK-8374917
+- Regenerate JDK-8186464/RH1433262 patch following JDK-8370986
+- Drop local giflib 5.2.2 patch now JDK-8328999 is included upstream
+- Bump freetype version to 2.14.2 following JDK-8373290 & JDK-8379158
+- Bump giflib version to 6.1.2 following JDK-8379256 & JDK-8380078
+- Bump LCMS 2 version to 2.15.0 following JDK-8303482
+- Bump libpng version to 1.6.57 following JDK-8375063, JDK-8377526, JDK-8380959 & JDK-8382047
+- Sync the copy of the portable specfile with the latest update
+- ** This tarball is embargoed until 2026-04-21 @ 1pm PT. **
+- Resolves: RHEL-169446
+- Resolves: RHEL-133291
+- Resolves: RHEL-147348
+- Resolves: RHEL-148407
+- Resolves: RHEL-148981
+- Resolves: RHEL-161303
+- Resolves: RHEL-161452
+- Resolves: RHEL-157139
+- Resolves: RHEL-157156
+
+* Fri Feb 20 2026 Andrew Hughes <gnu.andrew@redhat.com> - 1:1.8.0.482.b08-3
+- Update tagging scripts to include signature checks and correctly handle gating
+- Add gating scripts to simplify obtaining results and waiving issues
+- Resolves: RHEL-147634
+- Resolves: RHEL-151197
+
+* Wed Jan 28 2026 Andrew Hughes <gnu.andrew@redhat.com> - 1:1.8.0.482.b08-2
+- Bump rpmrelease for CentOS build
+- Related: RHEL-142687
+- Related: RHEL-139534
+- Related: RHEL-131588
+- Related: RHEL-131600
+- Related: RHEL-142875
+- Related: RHEL-142697
+
+* Mon Jan 19 2026 Andrew Hughes <gnu.andrew@redhat.com> - 1:1.8.0.482.b08-1
+- Update to 8u482-b08 (GA).
+- Update release notes for 8u482-b08.
+- Remove generated-configure.sh changes from JDK-8141590 & FIPS patch as we already autogenerate this
+- Turn on system FreeType as on later JDK versions and add to _privatelibs
+- Set bundled FreeType version to 2.13.2 following JDK-8316028
+- Bump LCMS 2 version to 2.14.0 following JDK-8297088
+- Bump libpng version to 1.6.51 following JDK-8372534
+- Update FIPS patch to include nss.fips.cfg that grants CKA_ENCRYPT
+- Handle 'upgrade' as an alternative to 'update' in openjdk_news.sh
+- Sync the copy of the portable specfile with the latest update
+- ** This tarball is embargoed until 2026-01-20 @ 1pm PT. **
+- Resolves: RHEL-142687
+- Resolves: RHEL-139534
+- Resolves: RHEL-131588
+- Resolves: RHEL-131600
+- Resolves: RHEL-142875
+- Resolves: RHEL-142697
+
+* Sat Oct 18 2025 Andrew Hughes <gnu.andrew@redhat.com> - 1:1.8.0.472.b08-2
+- Bump rpmrelease for CentOS build
+- Add scripts to handle tagging of portable-based RPMs
+- Related: RHEL-118767
+- Related: RHEL-119455
+- Related: RHEL-118775
+
+* Thu Oct 16 2025 Andrew Hughes <gnu.andrew@redhat.com> - 1:1.8.0.472.b08-1
+- Update to 8u472-b08 (GA).
+- Update release notes for 8u472-b08.
+- Drop local JDK-8339414 fix as this is now included upstream
+- Reset rpmrelease to 1 now there are no other RPM builds on RHEL 9
+- Sync the copy of the portable specfile with the latest update
+- ** This tarball is embargoed until 2025-10-21 @ 1pm PT. **
+- Resolves: RHEL-118767
+- Resolves: RHEL-119455
+
+* Sun Oct 05 2025 Andrew Hughes <gnu.andrew@redhat.com> - 1:1.8.0.462.b08-5
+- Update get_bundle_versions.sh to match other scripts
+- * get_bundle_versions.sh: Add license
+- * get_bundle_versions.sh: Set compile-command in Emacs
+- * get_bundle_versions.sh: Use different error codes for different failures
+- * get_bundle_versions.sh: Remove unneeded '.' in JPEG version
+- * get_bundle_versions.sh: shellcheck: Double-quote variable references (SC2086)
+- * get_bundle_versions.sh: shellcheck: Drop use of cat and pass file to awk directly (SC2002)
+- Add OpenJDK 8u support to get_bundle_versions.sh
+- Print bundle updates and backouts at end of openjdk_news.sh output
+- Refer user to get_bundle_versions.sh when bundle updates are found by openjdk_news.sh
+- Add timezone data update check to openjdk_news.sh
+- Add duplicate check to openjdk_news.sh
+- Exit if no fixes are obtained rather than try to run filters in openjdk_news.sh
+- Sync the copy of the portable specfile with the latest update
+- Resolves: RHEL-119329
+
+* Sun Oct 05 2025 Antonio Vieiro <avieirov@redhat.com> - 1:1.8.0.462.b08-5
+- Add script to obtain bundled library versions from OpenJDK sources
+- Related: RHEL-119329
+
+* Sun Oct 05 2025 Thomas Fitzsimmons <fitzsim@redhat.com> - 1:1.8.0.462.b08-5
+- Warn about bundled provide version bumps and backouts in openjdk_news.sh
+- Related: RHEL-119329
+
+* Sun Oct 05 2025 Andrew Hughes <gnu.andrew@redhat.com> - 1:1.8.0.462.b08-5
+- Bump rpmrelease for move to portables only on RHEL 8
+- Resolves: RHEL-118775
+
+* Thu Jul 10 2025 Andrew Hughes <gnu.andrew@redhat.com> - 1:1.8.0.462.b08-4
+- Bump rpmrelease for CentOS build
+- Remove obsolete hack to hardcode newer portable version on RHEL
+- Related: RHEL-101648
+- Related: RHEL-102312
+- Related: RHEL-97496
+
+* Thu Jul 10 2025 Andrew Hughes <gnu.andrew@redhat.com> - 1:1.8.0.462.b08-3
+- Update to 8u462-b08 (GA)
+- Update release notes for 8u462-b08.
+- Require tzdata 2025b due to upstream inclusion of JDK-8352716
+- Add early backport of JDK-8339414
+- Sync the copy of the portable specfile with the latest update
+- ** This tarball is embargoed until 2025-07-15 @ 1pm PT. **
+- Resolves: RHEL-101648
+- Resolves: RHEL-102312
+- Resolves: RHEL-97496
+
+* Sat Jun 14 2025 Andrew Hughes <gnu.andrew@redhat.com> - 1:1.8.0.452.b09-3
+- Bump release number to appease 9.6-z erratum
+- Related: RHEL-86967
+- Related: RHEL-86620
+
+* Fri Apr 11 2025 Andrew Hughes <gnu.andrew@redhat.com> - 1:1.8.0.452.b09-2
+- Update to 8u452-b09 (GA)
+- Update release notes for 8u452-b09.
+- Remove long option documentation from JDK-8335912/JDK-8337499 as not present in 8u
+- Require tzdata 2025a due to upstream inclusion of JDK-8347965
+- Sync the copy of the portable specfile with the latest update
+- ** This tarball is embargoed until 2025-04-15 @ 1pm PT. **
+- Resolves: RHEL-86967
+- Resolves: RHEL-86620
+
+* Fri Jan 17 2025 Andrew Hughes <gnu.andrew@redhat.com> - 1:1.8.0.442.b06-3
+- Bump rpmrelease for CentOS build
+- Related: RHEL-73554
+- Related: RHEL-74302
+- Related: RHEL-73990
+
+* Fri Jan 17 2025 Andrew Hughes <gnu.andrew@redhat.com> - 1:1.8.0.442.b06-2
+- Update to 8u442-b06 (GA)
+- Update release notes for 8u442-b06.
+- Switch to GA mode for final release
+- Revise JDK-8141590 backport to install libffi.so* in lib as well as jre/lib
+- Sync the copy of the portable specfile with the latest update
+- Remove libffi.so copying workaround now the portable build installs it in lib
+- Add bundled libffi.so to _privatelibs
+- Remove libffi.so copy if we are building on the same platform as the portable
+- Resolves: RHEL-73554
+- Related: RHEL-74302
+
+* Thu Jan 16 2025 Andrew Hughes <gnu.andrew@redhat.com> - 1:1.8.0.442.b05-0.3.ea
+- Add zero_arches to the portable_build_arches now that the portable build bundles libffi
+- Temporarily workaround libffi.so not being in lib/%%{archinstall} by copying it
+- Exclude libffi.so from the debugedit run
+- Add a simple -version check on both the JDK and JRE bin/java
+- Add libffi.so to the filelist, including expanding the lib/%%{archinstall} contents as with jre/lib
+- Sync the copy of the portable specfile and new patches with the latest update
+- Resolves: RHEL-74302
+
+* Mon Jan 06 2025 Andrew Hughes <gnu.andrew@redhat.com> - 1:1.8.0.442.b05-0.2.ea
+- Update to 8u442-b05 (EA).
+- Update release notes for 8u442-b05.
+- Switch to EA mode for pre-release.
+- Sync the copy of the portable specfile with the latest update
+- Resolves: RHEL-73990
+
+* Sat Oct 19 2024 Andrew Hughes <gnu.andrew@redhat.com> - 1:1.8.0.432.b06-4
+- Bump rpmrelease for CentOS build
+- Related: RHEL-58786
+
+* Sat Oct 19 2024 Andrew Hughes <gnu.andrew@redhat.com> - 1:1.8.0.432.b06-3
+- Rebuild RPM for 9.5 0day release
+- Related: RHEL-58786
+- Related: RHEL-17187
+
+* Fri Oct 11 2024 Andrew Hughes <gnu.andrew@redhat.com> - 1:1.8.0.432.b06-2
 - Update to shenandoah-jdk8u432-b06 (GA)
 - Update release notes for shenandoah-8u432-b06.
 - Drop JDK-828109{6,7,8}/PR3836 patch following integration of upstream version
@@ -2932,12 +3274,15 @@ cjc.mainProgram(args)
 - Bump version of bundled giflib to 5.2.2 following JDK-8328999
 - Add build scripts to repository to ease remembering all CentOS & RHEL targets and options
 - Sync the copy of the portable specfile with the latest update
-- Resolves: RHEL-58794
-- Resolves: RHEL-62280
-- Resolves: RHEL-61287
+- Resolves: RHEL-58786
+- Resolves: RHEL-17187
 - ** This tarball is embargoed until 2024-10-15 @ 1pm PT. **
 
-* Wed Jul 10 2024 Andrew Hughes <gnu.andrew@redhat.com> - 1:1.8.0.422.b05-1
+* Wed Jul 10 2024 Andrew Hughes <gnu.andrew@redhat.com> - 1:1.8.0.422.b05-3
+- Bump rpmrelease for CentOS build and update RHEL version hack following July 2025 update
+- Related: RHEL-47013
+
+* Wed Jul 10 2024 Andrew Hughes <gnu.andrew@redhat.com> - 1:1.8.0.422.b05-2
 - Update to shenandoah-jdk8u422-b05 (GA)
 - Update release notes for shenandoah-8u422-b05.
 - Rebase PR2462 patch following patched hunk being removed by JDK-8322106
@@ -2947,10 +3292,10 @@ cjc.mainProgram(args)
 - Add missing build dependencies on zlib-devel and tar
 - Update LCMS version to match JDK-8245400
 - ** This tarball is embargoed until 2024-07-16 @ 1pm PT. **
-- Resolves: RHEL-46860
-- Resolves: RHEL-47011
+- Resolves: RHEL-46858
+- Resolves: RHEL-47013
 
-* Tue Jul 09 2024 Andrew Hughes <gnu.andrew@redhat.com> - 1:1.8.0.422.b01-0.1.ea
+* Tue Jul 09 2024 Andrew Hughes <gnu.andrew@redhat.com> - 1:1.8.0.422.b01-0.2.ea
 - Update to shenandoah-jdk8u422-b01 (EA)
 - Update release notes for shenandoah-8u422-b01.
 - Switch to EA mode.
@@ -2959,25 +3304,28 @@ cjc.mainProgram(args)
 - Document policy repacking script and rename to correct spelling and style
 - Limit Java only tests to one architecture using jdk_test_arch
 - Temporarily include Zero-based architectures in jdk_test_arch until they are portable
-- Related: RHEL-46860
-- Resolves: RHEL-47069
-- Resolves: RHEL-47090
+- Related: RHEL-46858
+- Resolves: RHEL-47057
+- Resolves: RHEL-47082
+
+* Mon Apr 08 2024 Andrew Hughes <gnu.andrew@redhat.com> - 1:1.8.0.412.b08-3
+- Bump rpmrelease for CentOS build
+- Related: RHEL-32412
 
 * Mon Apr 08 2024 Andrew Hughes <gnu.andrew@redhat.com> - 1:1.8.0.412.b08-2
 - Update to shenandoah-jdk8u412-b08 (GA)
-- Update release notes for shenandoah-8u412-b08.
-- Complete release note for Certainly roots
+- Update release notes for shenandoah-jdk8u412-b08.
 - Switch to GA mode.
 - Sync the copy of the portable specfile with the latest update
 - ** This tarball is embargoed until 2024-04-16 @ 1pm PT. **
-- Resolves: RHEL-32409
+- Resolves: RHEL-32412
 
 * Fri Apr 05 2024 Andrew Hughes <gnu.andrew@redhat.com> - 1:1.8.0.412.b07-0.2.ea
 - Update to shenandoah-jdk8u412-b07 (EA)
 - Require tzdata 2024a due to upstream inclusion of JDK-8322725
 - Only require tzdata 2023d for now as 2024a is unavailable in buildroot
 - Sync the copy of the portable specfile with the latest update
-- Related: RHEL-30934
+- Resolves: RHEL-30937
 
 * Fri Mar 22 2024 Andrew Hughes <gnu.andrew@redhat.com> - 1:1.8.0.412.b01-0.2.ea
 - Turn off xz multi-threading on i686 as it fails with an out of memory error
@@ -3010,7 +3358,7 @@ cjc.mainProgram(args)
 - generate_source_tarball.sh: Sync indentation with java-21-openjdk version
 - generate_source_tarball.sh: Support using a subdirectory via TO_COMPRESS
 - Sync patch set with portable build
-- Related: RHEL-30934
+- Related: RHEL-30937
 
 * Fri Mar 22 2024 Thomas Fitzsimmons <fitzsim@redhat.com> - 1:1.8.0.412.b01-0.2.ea
 - Invoke xz in multi-threaded mode
@@ -3038,26 +3386,32 @@ cjc.mainProgram(args)
 - generate_source_tarball.sh: Use long-style argument to grep
 - generate_source_tarball.sh: Add license
 - generate_source_tarball.sh: Add indentation instructions for Emacs
-- Related: RHEL-30934
+- Related: RHEL-30937
 
 * Thu Mar 21 2024 Andrew Hughes <gnu.andrew@redhat.com> - 1:1.8.0.412.b01-0.2.ea
 - Update to shenandoah-jdk8u412-b01 (EA)
 - Switch to EA mode.
-- Related: RHEL-30934
+- Related: RHEL-30937
 
-* Thu Jan 11 2024 Andrew Hughes <gnu.andrew@redhat.com> - 1:1.8.0.402.b06-0.2.ea
+* Thu Jan 11 2024 Andrew Hughes <gnu.andrew@redhat.com> - 1:1.8.0.402.b06-2
 - Update to shenandoah-jdk8u402-b06 (GA)
 - Update release notes for shenandoah-8u402-b06.
 - Sync NEWS with vanilla branch version.
 - Sync the copy of the portable specfile with the latest update
 - Drop local copy of JDK-8312489 which is now included upstream
 - ** This tarball is embargoed until 2024-01-16 @ 1pm PT. **
-- Resolves: RHEL-17918
-- Resolves: RHEL-20987
+- Resolves: RHEL-17916
+- Resolves: RHEL-20989
+
+* Mon Oct 16 2023 Andrew Hughes <gnu.andrew@redhat.com> - 1:1.8.0.392.b08-4
+- Vary portablesuffix depending on whether we are on RHEL ('el8') or CentOS ('el9')
+- Temporarily use a different portable version and release on RHEL while out of sync with CentOS
+- Add zero_arches to the portable_build_arches on CentOS where there is no libffi issue
+- Related: RHEL-12210
 
 * Mon Oct 16 2023 Andrew Hughes <gnu.andrew@redhat.com> - 1:1.8.0.392.b08-3
 - Revert jcmd move as jcmd will not operate without tools.jar
-- Related: RHEL-13605
+- Related: RHEL-13585
 
 * Tue Oct 10 2023 Andrew Hughes <gnu.andrew@redhat.com> - 1:1.8.0.392.b08-2
 - Update to shenandoah-jdk8u392-b08 (GA)
@@ -3072,13 +3426,13 @@ cjc.mainProgram(args)
 - Add missing JFR, alt-java, jre-* and java-* alternative ghosts
 - Move jcmd to the headless package
 - ** This tarball is embargoed until 2023-10-17 @ 1pm PT. **
-- Resolves: RHEL-12208
-- Resolves: RHEL-13587
-- Resolves: RHEL-13590
-- Resolves: RHEL-13593
-- Resolves: RHEL-13583
-- Resolves: RHEL-13605
-- Resolves: RHEL-13615
+- Resolves: RHEL-12210
+- Resolves: RHEL-13579
+- Resolves: RHEL-13580
+- Resolves: RHEL-13581
+- Resolves: RHEL-11315
+- Resolves: RHEL-13585
+- Resolves: RHEL-2381
 
 * Fri Sep 29 2023 Andrew Hughes <gnu.andrew@redhat.com> - 1:1.8.0.392.b01-1
 - Update to shenandoah-jdk8u392-b01 (GA)
