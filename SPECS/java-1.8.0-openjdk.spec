@@ -896,7 +896,7 @@ Provides: java-%{javaver}-%{origin}-accessibility = %{epoch}:%{version}-%{releas
 
 Name:    java-%{javaver}-%{origin}
 Version: %{javaver}.%{updatever}.%{buildver}
-Release: %{?eaprefix}%{rpmrelease}%{?extraver}.0.1.1%{?dist}
+Release: %{?eaprefix}%{rpmrelease}%{?extraver}.0.1.2%{?dist}
 # java-1.5.0-ibm from jpackage.org set Epoch to 1 for unknown reasons
 # and this change was brought into RHEL-4. java-1.5.0-ibm packages
 # also included the epoch in their virtual provides. This created a
@@ -1110,6 +1110,26 @@ Patch1007:      1007-orabug36904359-CVE-2024-21145-fix.patch
 Patch1008:      1008-orabug36904359-CVE-2024-21147-fix.patch
 # CVE-2025-21587 - adapted from github.com: https://github.com/openjdk/jdk8u/commit/3cdd3081565d890801a27a1f9ac8bc53e5711ce6.patch (paths re-rooted from the repository root to shenandoah8u412-b08)
 Patch1009: java-1.8.0-openjdk-1.8.0.412.b08-CVE-2025-21587.patch
+
+# Upstream OpenJDK 8u security fixes, applied with -p1 from the top of the
+# source tree (see "Upstreamed fixes" in the prep section)
+# CVE-2026-21945 - JDK-8368032: https://github.com/openjdk/jdk8u/commit/cea3cd4c1d7aa70e998d45ca2e419793a550321e
+Patch1010: java-1.8.0-openjdk-1.8.0.412.b08-CVE-2026-21945.patch
+# JDK-8356294, needed by the CVE-2026-22016 fix: https://github.com/openjdk/jdk8u/commit/dde48aedce2fe649e1737b3eec829428381bcb8f
+Patch1011: java-1.8.0-openjdk-1.8.0.412.b08-JDK-8356294-prereq.patch
+# CVE-2026-22016 - JDK-8370529: https://github.com/openjdk/jdk8u/commit/c5f5d6f1c12908a15a048f8b083a58e1d365a22a
+Patch1012: java-1.8.0-openjdk-1.8.0.412.b08-CVE-2026-22016.patch
+# CVE-2026-47063 - JDK-8381049: https://github.com/openjdk/jdk8u/commit/b935dfa7714acd5bc5c9b50bac4c3fe11cda06c1
+Patch1013: java-1.8.0-openjdk-1.8.0.412.b08-CVE-2026-47063.patch
+# CVE-2026-47057 - JDK-8381185: https://github.com/openjdk/jdk8u/commit/6ed87b9c7f4065fa0f7764f4d8471256831f4982
+Patch1014: java-1.8.0-openjdk-1.8.0.412.b08-CVE-2026-47057.patch
+# CVE-2026-47058 - JDK-8381195: https://github.com/openjdk/jdk8u/commit/3308bd58f6fa56f6b4f8a8a535d9483f01c6845c
+Patch1015: java-1.8.0-openjdk-1.8.0.412.b08-CVE-2026-47058.patch
+# CVE-2026-114939 - JDK-8387162: https://github.com/openjdk/jdk8u/commit/63b15f0f29abca6ed2b2a5a228786fa673b799a3
+# (plus the KRB_AP_PATH_NOT_ACCEPTED error code from JDK-8316771)
+Patch1016: java-1.8.0-openjdk-1.8.0.412.b08-CVE-2026-114939.patch
+# CVE-2026-114940 - JDK-8393456: https://github.com/openjdk/jdk8u/commit/b9d74c72334da19420e2be47f8b6d1ec961f28f7
+Patch1017: java-1.8.0-openjdk-1.8.0.412.b08-CVE-2026-114940.patch
 
 # Section currently empty
 
@@ -1477,6 +1497,14 @@ sh %{SOURCE12}
 
 # Upstreamed fixes
 pushd %{top_level_dir_name}
+%patch -P1010 -p1
+%patch -P1011 -p1
+%patch -P1012 -p1
+%patch -P1013 -p1
+%patch -P1014 -p1
+%patch -P1015 -p1
+%patch -P1016 -p1
+%patch -P1017 -p1
 popd
 
 # RPM-only fixes
@@ -2313,6 +2341,15 @@ require "copy_jdk_configs.lua"
 %endif
 
 %changelog
+* Wed Dec 30 2026 pmp <packager@ciq.com> - 1:1.8.0.412.b08-1.0.1.2
+- Fix CVE-2026-21945: filter the CA issuer locations followed from certificates
+- Fix CVE-2026-22016: apply secure processing when XPath parses XML input
+- Fix CVE-2026-47063: check content types in signed JAR and timestamp data
+- Fix CVE-2026-47057: fix the index check when setting Nashorn typed arrays
+- Fix CVE-2026-47058: fix bounds handling in the Nashorn DataView
+- Fix CVE-2026-114939: check the transited realms of Kerberos service tickets
+- Fix CVE-2026-114940: reject TLS servers that send no certificate
+
 * Fri Nov 20 2026 pmp <packager@ciq.com> - 1:1.8.0.412.b08-1.0.1.1
 - Fix CVE-2025-21587
 
